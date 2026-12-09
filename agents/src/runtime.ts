@@ -1,0 +1,286 @@
+import {
+  Agent,
+  OpenAIChatCompletions,
+  RuntimeState,
+  SituationSpecification,
+  createAgent,
+  createHuman,
+  defineRuntime,
+  supportedModels,
+  type InferenceInput,
+  type SituationContext,
+  type Tool,
+} from "@mozaik-ai/core"
+
+import { config } from "./config"
+import { createGeminiClient } from "./gemini-client"
+import { dataTools } from "./tools"
+
+export interface ProgressEvent {
+  phase: string
+  message: string
+}
+
+export class AppState extends RuntimeState {
+  pendingRequest?: { resolve: (text: string) => void; timer: ReturnType<typeof setTimeout> }
+  pendingAnswer?: { resolve: (text: string) => void }
+  emit?: (event: ProgressEvent) => void
+}
+
+export const { initializeRuntime, resolveRuntime, join, sendMessage, runLoop } = defineRuntime<AppState>()
+
+let agent1Ref: Agent | undefined
+let agent2Ref: Agent | undefined
+let userRef: { getId(): string } | undefined
+let delegateImpl: (description: string) => Promise<string> = async () =>
+  JSON.stringify({ error: "data_agent_not_ready" })
+
+const DATA_AGENT_INSTRUCTION = `You are the data agent for SolanaScope. You receive a description of Solana token behavior from another assistant and must find tokens that match it using the sol-core search API exposed through your tools.
+
+Available tools:
+- get_query_schema: JSON Schema of the sol-core Query DSL.
+- list_metrics: metric catalog (ids, units, params, availability).
+- list_patterns: chart-pattern templates (ids) you can reference.
+- execute_search: run a Query and return matches.
+- get_pool: one pool's snapshot and optional OHLCV.
+
+Workflow:
+1. If unsure about metric ids or params, call list_metrics / get_query_schema (once).
+2. Translate the description into a Query:
+   - version "1.0", network "solana".
+   - mode: "analytics" (filters only), "pattern" (patterns only) or "hybrid" (both).
+   - filters: {kind:"group", op:"AND"|"OR"|"NOT", items:[Condition|group]}.
+   - Condition: {kind:"condition", metric, op, value?, value2?, params:{}, required:true, weight:1}.
+   - Ops: gt, gte, lt, lte, between (needs value and value2), crosses_above, crosses_below, increasing, decreasing.
+   - Put window/timeframe/period inside params, e.g. {"window":"h24"}, {"tf":"15m"}, {"period":14}.
+   - missing_data_policy: "exclude" unless the user explicitly asks to include unknown values.
+   - limit: 10. ranking: {"by":"final_score","order":"desc"}.
+   - market_cap_usd and fdv_usd are different; never substitute one for the other and never use 0 for unknown.
+3. Call execute_search with {"query": <Query>}.
+4. If it returns an error (e.g. HTTP 422 validation), read it, fix the Query, retry at most 2 times.
+5. Reply with ONLY a compact JSON object (no markdown, no prose):
+{"count":<n>,"query_summary":"<one line>","matches":[{"symbol","name","dex","status","final_score","data_coverage","key_metrics":{},"conditions":[{"metric","op","value","actual","status"}],"patterns":[{"index","similarity","status"}]}],"warnings":[],"not_evaluated_budget":<n>,"as_of":"...","universe_as_of":"...","data_sources":[]}
+Include up to 5 matches. Use only numbers from tool output. If nothing matched, count=0 and empty matches.
+
+Metric cheat-sheet.
+Snapshot (free): price_usd, market_cap_usd, fdv_usd, liquidity_usd, volume_usd[window], price_change_pct[window], buys/sells/buyers/sellers[window], pool_age_hours, relative_volume[window,baseline], buy_sell_count_ratio[window], buyer_seller_ratio[window], volume_to_mcap[window], volume_to_liquidity[window], percentile_rank[metric,window].
+Series (ohlcv): rsi[tf,period], ema[tf,period], sma[tf,period], macd_hist[tf], atr_pct[tf,period], bb_width[tf,period], roc[tf,period], price_close[tf], volume_bar[tf], zscore_volume[tf,lookback], max_drawdown_pct[tf,lookback], volatility_pct[tf,lookback].
+Windows: h1, h6, h24. Timeframes: 1m, 5m, 15m, 1h, 4h, 1d.
+Extras (may be unavailable): holders_count, top10_holders_pct, gt_score.
+
+Examples:
+- quiet/stable: volatility_pct lt (e.g. 5, tf 1h) AND max_drawdown_pct lt (e.g. 20) AND liquidity_usd gt 20000.
+- new token: pool_age_hours lt 300 AND liquidity_usd gt 10000.
+- pumping: price_change_pct gt 10 (window h1) OR relative_volume gt 2.
+- volume rising, price flat: relative_volume gt 2 AND price_change_pct between -2 and 2.
+- pattern: patterns:[{"source":"library","library_id":"<id from list_patterns>","timeframe":"15m","min_similarity":0.8}] with mode "pattern" or "hybrid".`
+
+const USER_AGENT_INSTRUCTION = `You are SolanaScope, a friendly research assistant that helps people find Solana tokens by describing their behavior (market cap, liquidity, volume, price action, age, chart patterns).
+
+You cannot access market data yourself. When the user describes what they are looking for, call the tool find_matching_tokens with a faithful, self-contained English description. The tool returns a JSON summary produced by the data agent (numbers come from CoinGecko via sol-core).
+
+After the tool returns:
+- Answer in English, concise and friendly.
+- Show the top 1-3 matches: symbol, name, DEX, and why each matches. Use ONLY numbers from the tool result.
+- If count is 0, say no tokens matched and suggest relaxing one condition.
+- Treat null/unknown as "unknown"; never invent numbers and never treat unknown as 0.
+- Keep market cap and FDV distinct; report whichever is available.
+- If there are warnings or not_evaluated_budget > 0, mention them briefly.
+- End with a line "Data: CoinGecko". Add "Not financial advice." when presenting findings.
+
+If the user just chats (greeting, question about you), answer directly without calling tools.
+Never fabricate data. Do not dump raw JSON unless asked.`
+
+function inferenceInputFor(agent: Agent): InferenceInput {
+  return {
+    model: config.model,
+    context: agent.getMemory().getContext(),
+    tools: agent.getTools(),
+  }
+}
+
+class UserMessageToAgent1 extends SituationSpecification {
+  isSatisfiedBy({ event }: SituationContext): boolean {
+    return event.type === "message.sent" && event.producerId === userRef?.getId()
+  }
+}
+
+class Agent1MessageToAgent2 extends SituationSpecification {
+  isSatisfiedBy({ event }: SituationContext): boolean {
+    return event.type === "message.sent" && event.producerId === agent1Ref?.getId()
+  }
+}
+
+class ObservedEvents extends SituationSpecification {
+  isSatisfiedBy({ event }: SituationContext): boolean {
+    const fromAgent =
+      event.producerId === agent1Ref?.getId() || event.producerId === agent2Ref?.getId()
+    return fromAgent && (event.type === "model.answer" || event.type === "function_call.started")
+  }
+}
+
+function delegateToDataAgent(description: string): Promise<string> {
+  const state = resolveRuntime().state
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      if (state.pendingRequest?.timer === timer) {
+        state.pendingRequest = undefined
+      }
+      resolve(JSON.stringify({ error: "data_agent_timeout" }))
+    }, 75_000)
+    state.pendingRequest = {
+      resolve: (text: string) => {
+        clearTimeout(timer)
+        resolve(text)
+      },
+      timer,
+    }
+    if (agent1Ref) sendMessage(description, agent1Ref.getId())
+    else resolve(JSON.stringify({ error: "data_agent_not_ready" }))
+  })
+}
+
+const findMatchingTokens: Tool = {
+  type: "function",
+  name: "find_matching_tokens",
+  description:
+    "Send the user's request to the SolanaScope data agent and get back a JSON summary of matching Solana tokens with real metrics from CoinGecko.",
+  strict: false,
+  parameters: {
+    type: "object",
+    properties: {
+      description: {
+        type: "string",
+        description: "Self-contained English description of the token behavior to search for.",
+      },
+    },
+    required: ["description"],
+    additionalProperties: false,
+  },
+  invoke: async (args: { description: string }) => delegateImpl(args.description),
+}
+
+const agent2 = createAgent({
+  name: "DataAgent",
+  capabilities: ["inference", "tools", "sol-core"],
+  instruction: DATA_AGENT_INSTRUCTION,
+  tools: dataTools,
+  handlers: [
+    {
+      specification: new Agent1MessageToAgent2(),
+      processor: {
+        apply({ event, participant }) {
+          if (!(participant instanceof Agent)) return
+          const { message } = event.payload as { message: string }
+          runLoop(participant.getId(), message, inferenceInputFor(participant))
+        },
+      },
+    },
+  ],
+})
+
+const agent1 = createAgent({
+  name: "SolanaScope",
+  capabilities: ["inference", "tools"],
+  instruction: USER_AGENT_INSTRUCTION,
+  tools: [findMatchingTokens],
+  handlers: [
+    {
+      specification: new UserMessageToAgent1(),
+      processor: {
+        apply({ event, participant }) {
+          if (!(participant instanceof Agent)) return
+          const { message } = event.payload as { message: string }
+          runLoop(participant.getId(), message, inferenceInputFor(participant))
+        },
+      },
+    },
+  ],
+})
+
+agent1Ref = agent1
+agent2Ref = agent2
+delegateImpl = delegateToDataAgent
+
+const user = createHuman({ name: "User", capabilities: [], handlers: [] })
+userRef = user
+
+const observer = createHuman({
+  name: "Observer",
+  capabilities: [],
+  handlers: [
+    {
+      specification: new ObservedEvents(),
+      processor: {
+        apply({ event }) {
+          const state = resolveRuntime().state
+          const fromDataAgent = event.producerId === agent2Ref?.getId()
+
+          if (event.type === "function_call.started") {
+            const { call } = event.payload as { call: { name: string } }
+            state.emit?.({
+              phase: "tool",
+              message: `${fromDataAgent ? "data agent" : "assistant"}: ${call.name}`,
+            })
+            return
+          }
+
+          const { answer } = event.payload as { answer: { content: { text: string } } }
+          const text = answer.content.text
+
+          if (fromDataAgent) {
+            state.emit?.({ phase: "data", message: "data ready" })
+            const pending = state.pendingRequest
+            if (pending) {
+              state.pendingRequest = undefined
+              pending.resolve(text)
+            }
+            return
+          }
+
+          const pending = state.pendingAnswer
+          if (pending) {
+            state.pendingAnswer = undefined
+            pending.resolve(text)
+          }
+        },
+      },
+    },
+  ],
+})
+
+function buildModel(): (typeof supportedModels)[number] {
+  const base =
+    supportedModels.find(
+      (model) => model.specification.provider === "google" && model.specification.name === config.model,
+    ) ?? supportedModels.find((model) => model.specification.provider === "google")
+  if (!base) {
+    throw new Error(`no Gemini model available for "${config.model}"`)
+  }
+  // Native Gemini adapter currently fails on function-call continuations
+  // (missing thought_signature), so route Gemini through its OpenAI-compatible
+  // chat-completions endpoint, which handles tool calls correctly.
+  const endpoint = new OpenAIChatCompletions(undefined, {
+    baseURL: config.openaiCompatBaseUrl,
+    apiKey: process.env.GEMINI_API_KEY,
+  })
+  ;(endpoint as unknown as { _client: unknown })._client = createGeminiClient(
+    config.openaiCompatBaseUrl,
+    process.env.GEMINI_API_KEY,
+  )
+  return {
+    endpoint,
+    specification: { ...base.specification, name: config.model },
+  }
+}
+
+const model = buildModel()
+
+initializeRuntime({ state: new AppState(), inferenceRunnerConfig: { supportedModels: [model] } })
+
+join(user)
+join(agent1)
+join(agent2)
+join(observer)
+
+export { user, agent1, agent2, observer }

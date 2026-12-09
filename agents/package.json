@@ -11,7 +11,8 @@
   "dependencies": {
     "@mozaik-ai/core": "6.0.0",
     "dotenv": "^17.0.0",
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "openai": "^6.49.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",
