@@ -3,19 +3,9 @@ import "dotenv/config"
 import express from "express"
 
 import { config } from "./config"
+import { friendlyFailureMessage } from "./errors"
 import { BusyError, runTurn } from "./gateway"
 import { resolveRuntime } from "./runtime"
-
-function failureMessage(reason: unknown): string {
-  const text = reason instanceof Error ? reason.message : String(reason)
-  if (/API key not valid|API_KEY_INVALID|unauthorized|401|403/i.test(text)) {
-    return "LLM authentication failed. Check GEMINI_API_KEY in agents/.env."
-  }
-  if (/429|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(text)) {
-    return "Gemini rate limit or quota reached. Please retry in a moment."
-  }
-  return "The agents hit an error while processing the request. Please try again."
-}
 
 process.on("unhandledRejection", (reason) => {
   console.error("[agents] unhandledRejection:", reason)
@@ -24,12 +14,12 @@ process.on("unhandledRejection", (reason) => {
     if (state.pendingRequest) {
       const pending = state.pendingRequest
       state.pendingRequest = undefined
-      pending.resolve(JSON.stringify({ error: "inference_failed", detail: failureMessage(reason) }))
+      pending.resolve(JSON.stringify({ error: "inference_failed", detail: friendlyFailureMessage(reason) }))
     }
     if (state.pendingAnswer) {
       const pending = state.pendingAnswer
       state.pendingAnswer = undefined
-      pending.resolve(failureMessage(reason))
+      pending.resolve(friendlyFailureMessage(reason))
     }
   } catch {
     // runtime not initialized yet; nothing to resolve
@@ -94,7 +84,7 @@ app.post("/api/chat", async (req, res) => {
     if (error instanceof BusyError) {
       send("error", { error: "busy", message: "Another request is in progress. Try again shortly." })
     } else {
-      send("error", { error: "internal", message: error instanceof Error ? error.message : String(error) })
+      send("error", { error: "internal", message: friendlyFailureMessage(error) })
     }
   } finally {
     res.end()
