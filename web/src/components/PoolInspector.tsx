@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { getPoolDetail } from "../api/pools"
 import { formatDateTime, formatInteger, formatMetricValue, formatNumber } from "../format"
 import type { MatchSummary, PoolDetailResponse, PoolTimeframe } from "../types"
+import { PriceChart } from "./PriceChart"
 
 const TIMEFRAME: PoolTimeframe = "1h"
 
@@ -162,11 +163,13 @@ export function PoolInspector({ match, onClose }: PoolInspectorProps) {
                 {detail.ohlcv ? `${detail.ohlcv.ts.length} candles loaded` : "OHLCV unavailable"}
               </span>
             </div>
-            <div className="inspector-chart-placeholder">
-              <span className="muted">
-                {detail.ohlcv ? "Chart area ready." : "No OHLCV series was returned for this pool."}
-              </span>
-            </div>
+            {detail.ohlcv ? (
+              <PriceChart ohlcv={detail.ohlcv} />
+            ) : (
+              <div className="inspector-chart-placeholder">
+                <span className="muted">No OHLCV series was returned for this pool.</span>
+              </div>
+            )}
           </div>
 
           <footer className="attribution">Data: CoinGecko · Not financial advice.</footer>

@@ -860,6 +860,16 @@ button:focus-visible {
   font-size: 11px;
 }
 
+.price-chart {
+  width: 100%;
+  height: clamp(280px, 38vh, 440px);
+  min-height: 280px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-soft);
+}
+
 .inspector-chart-placeholder {
   min-height: 160px;
   display: grid;
