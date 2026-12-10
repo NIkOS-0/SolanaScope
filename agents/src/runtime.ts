@@ -60,8 +60,8 @@ For every new request, call execute_search at least once. Do not answer from ear
 3. Call execute_search with {"query": <Query>}.
 4. If it returns an error (e.g. HTTP 422 validation), read it, fix the Query, retry at most 2 times.
 5. Reply with ONLY a compact JSON object (no markdown, no prose):
-{"count":<n>,"query_summary":"<one line>","matches":[{"symbol","name","dex","status","final_score","data_coverage","key_metrics":{},"conditions":[{"metric","op","value","actual","status"}],"patterns":[{"index","similarity","status"}]}],"warnings":[],"not_evaluated_budget":<n>,"as_of":"...","universe_as_of":"...","data_sources":[]}
-Include up to 5 matches. Use only numbers from tool output. If nothing matched, count=0 and empty matches.
+{"count":<n>,"query_summary":"<one line>","matches":[{"pool_address","symbol","name","dex","status","final_score","data_coverage","key_metrics":{},"conditions":[{"metric","op","value","actual","status"}],"patterns":[{"index","similarity","status"}]}],"warnings":[],"not_evaluated_budget":<n>,"as_of":"...","universe_as_of":"...","data_sources":[]}
+Include up to 5 matches. Copy pool_address exactly from the execute_search output. Use only numbers from tool output. If nothing matched, count=0 and empty matches.
 
 Metric cheat-sheet.
 Snapshot (free): price_usd, market_cap_usd, fdv_usd, liquidity_usd, volume_usd[window], price_change_pct[window], buys/sells/buyers/sellers[window], pool_age_hours, relative_volume[window,baseline], buy_sell_count_ratio[window], buyer_seller_ratio[window], volume_to_mcap[window], volume_to_liquidity[window], percentile_rank[metric,window].

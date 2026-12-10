@@ -20,6 +20,7 @@ export interface PatternSummary {
 }
 
 export interface MatchSummary {
+  pool_address: string
   symbol: string
   name: string
   dex: string
@@ -100,6 +101,7 @@ export function rememberAgentSearchSummary(text: string): void {
   const matches: MatchSummary[] = payload.matches.map((raw) => {
     const match = asRecord(raw) ?? {}
     return {
+      pool_address: String(match.pool_address ?? ""),
       symbol: String(match.symbol ?? ""),
       name: String(match.name ?? ""),
       dex: String(match.dex ?? ""),
@@ -151,6 +153,7 @@ export function rememberAgentSearchSummary(text: string): void {
 
 function summarize(result: any): SearchSummary {
   const matches: MatchSummary[] = (result.matches ?? []).slice(0, 8).map((m: any) => ({
+    pool_address: String(m.pool_address ?? ""),
     symbol: m.symbol,
     name: m.name,
     dex: m.dex,

@@ -27,6 +27,7 @@ const MOCK_SUMMARY: SearchSummary = {
   ],
   matches: [
     {
+      pool_address: "ArsSEdX1AWsu2cR51F4RHTcg45MPowLEuoqHmFHpDtwW",
       symbol: "STRN",
       name: "STRN / SOL",
       dex: "pumpswap",
@@ -87,6 +88,7 @@ const MOCK_SUMMARY: SearchSummary = {
       patterns: [],
     },
     {
+      pool_address: "DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc",
       symbol: "FUNNY",
       name: "FUNNY / SOL",
       dex: "pumpswap",

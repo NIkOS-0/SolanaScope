@@ -29,6 +29,7 @@ export interface PatternSummary {
 }
 
 export interface MatchSummary {
+  pool_address: string
   symbol: string
   name: string
   dex: string
