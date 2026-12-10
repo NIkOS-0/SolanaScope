@@ -14,6 +14,7 @@ SolanaScope is a research tool for on-chain analysts and crypto writers. Type wh
 
 - **Natural-language behavioral search.** An LLM compiles your text into a validated query DSL. You see every interpreted condition, the assumptions made and anything unsupported, and you can edit before running.
 - **Explainable results.** For each token: every condition with its actual value, source and timestamp; data coverage; the full search cascade, including what was excluded and why.
+- **Pool inspector with live 1h chart.** Click any match to open a full-width panel with price, liquidity, market cap/FDV, 24h volume and change, buys/sells, pool age, token mints and explorer links, plus a candlestick chart with volume. Click the card again or press `Esc` to close.
 - **Pattern search with overlay.** Match chart shapes (double bottom, accumulation, breakout, ...) on 5m/15m/1h candles with z-normalized DTW. The matched window is drawn over the chart.
 - **What happened next.** Historical matches of the same pattern across Solana pools, with forward returns at +4h/+24h/+72h, quantiles and drawdowns. No look-ahead, an honest "not enough data" state, and an explicit survivorship-bias note.
 - **Verifiable share cards.** Snapshot a result → sha256 → sign a Memo transaction (`solanascope:v1:<sha256>`) with your wallet → shareable page and X card showing "Attested at slot X by ...". Anyone can recompute the hash in the browser.
@@ -23,6 +24,7 @@ SolanaScope is a research tool for on-chain analysts and crypto writers. Type wh
 
 - `/onchain/pools/megafilter` (Solana) → the searchable universe and all snapshot metrics (price, market cap, FDV, liquidity, volumes, price changes, buys/sells, buyers/sellers, pool age).
 - `/onchain/networks/solana/pools/{address}/ohlcv/{timeframe}` → indicators, pattern matching, charts and historical outcomes.
+- The pool inspector calls the same OHLCV endpoint through the agents proxy (`GET /api/pools/{address}?tf=1h`). The CoinGecko key and service token stay server-side and are never exposed to the browser.
 - Every value shown in the UI comes from these endpoints (or is computed from them), labelled with its source and timestamp. Attribution appears on every data widget.
 
 ## How Solana is used
@@ -54,7 +56,7 @@ npm install
 npm run dev                                  # http://localhost:5173
 ```
 
-Mock UI without backend/agents:
+Mock UI without backend/agents (includes clickable matches and chart data):
 
 ```bash
 cd web
@@ -67,6 +69,7 @@ Smoke checks:
 curl -s localhost:8000/api/v1/healthz
 curl -s -H "X-Service-Token: dev-service-token" localhost:8000/api/v1/health
 curl -s localhost:8787/healthz
+curl -s "localhost:8787/api/pools/<pool-address>?tf=1h"
 ```
 
 Live market data: set `DATA_PROVIDER=coingecko` in `backend/.env` (the CoinGecko key stays server-side) and restart the backend. The default `fixture` provider replays the recorded snapshot in `sol-core/fixtures/` and makes no network calls.
@@ -92,6 +95,7 @@ Everything in this repository and in `sol-core` was built from December 1, 2026.
 
 - Historical outcomes cover pools CoinGecko currently returns; dead or delisted pools may be missing, so outcomes can be biased upward.
 - Match scores measure similarity to your query. They are **not** a probability of price increase.
+- The pool inspector chart is currently fixed to `1h` and shows total volume; timeframe switching, buy/sell volume split and individual trades are future work.
 - Attestations run on Solana devnet by default.
 
 ## Attribution & license

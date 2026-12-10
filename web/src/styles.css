@@ -931,6 +931,10 @@ button:focus-visible {
     flex-direction: column;
   }
 
+  .inspector-close {
+    align-self: flex-start;
+  }
+
   .inspector-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

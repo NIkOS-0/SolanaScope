@@ -23,6 +23,7 @@ export function PoolInspector({ match, onClose }: PoolInspectorProps) {
     const controller = new AbortController()
     setLoading(true)
     setError(null)
+    setDetail(null)
 
     getPoolDetail(match.pool_address, TIMEFRAME, controller.signal)
       .then((response) => {
@@ -42,6 +43,14 @@ export function PoolInspector({ match, onClose }: PoolInspectorProps) {
   useEffect(() => {
     sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
   }, [match.pool_address])
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose()
+    }
+    document.addEventListener("keydown", handleKeyDown)
+    return () => document.removeEventListener("keydown", handleKeyDown)
+  }, [onClose])
 
   const snapshot = detail?.snapshot
   const title = snapshot?.symbol ?? match.symbol
@@ -64,7 +73,13 @@ export function PoolInspector({ match, onClose }: PoolInspectorProps) {
             {snapshot?.dex ?? match.dex} · {match.pool_address}
           </p>
         </div>
-        <button type="button" className="inspector-close" onClick={onClose}>
+        <button
+          type="button"
+          className="inspector-close"
+          onClick={onClose}
+          aria-label="Close pool inspector"
+          title="Close (Esc)"
+        >
           Close
         </button>
       </header>
