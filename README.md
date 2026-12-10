@@ -14,6 +14,7 @@ SolanaScope is a research tool for on-chain analysts and crypto writers. Type wh
 
 - **Natural-language behavioral search.** An LLM compiles your text into a validated query DSL. You see every interpreted condition, the assumptions made and anything unsupported, and you can edit before running.
 - **Explainable results.** For each token: every condition with its actual value, source and timestamp; data coverage; the full search cascade, including what was excluded and why.
+- **Pool inspector with live 1h chart.** Click any match to open a full-width panel with price, liquidity, market cap/FDV, 24h volume and change, buys/sells, pool age, token mints and explorer links, plus a candlestick chart with volume. Click the card again or press `Esc` to close.
 - **Pattern search with overlay.** Match chart shapes (double bottom, accumulation, breakout, ...) on 5m/15m/1h candles with z-normalized DTW. The matched window is drawn over the chart.
 - **What happened next.** Historical matches of the same pattern across Solana pools, with forward returns at +4h/+24h/+72h, quantiles and drawdowns. No look-ahead, an honest "not enough data" state, and an explicit survivorship-bias note.
 - **Verifiable share cards.** Snapshot a result → sha256 → sign a Memo transaction (`solanascope:v1:<sha256>`) with your wallet → shareable page and X card showing "Attested at slot X by ...". Anyone can recompute the hash in the browser.
@@ -23,6 +24,7 @@ SolanaScope is a research tool for on-chain analysts and crypto writers. Type wh
 
 - `/onchain/pools/megafilter` (Solana) → the searchable universe and all snapshot metrics (price, market cap, FDV, liquidity, volumes, price changes, buys/sells, buyers/sellers, pool age).
 - `/onchain/networks/solana/pools/{address}/ohlcv/{timeframe}` → indicators, pattern matching, charts and historical outcomes.
+- The pool inspector calls the same OHLCV endpoint through the agents proxy (`GET /api/pools/{address}?tf=1h`). The CoinGecko key and service token stay server-side and are never exposed to the browser.
 - Every value shown in the UI comes from these endpoints (or is computed from them), labelled with its source and timestamp. Attribution appears on every data widget.
 
 ## How Solana is used
@@ -30,23 +32,56 @@ SolanaScope is a research tool for on-chain analysts and crypto writers. Type wh
 - **Memo-program attestation:** the user signs a transaction with the SPL Memo program carrying the snapshot's sha256. The backend verifies it via `getTransaction` (signer, slot, memo, success) and the share page links to the explorer.
 - **On-chain market data:** all searched assets are Solana SPL / Token-2022 tokens and their DEX pools, identified by mint and pool address.
 
-## Setup
+## Local setup
+
+Three services: backend (orchestrator + sol-core router, `:8000`), agents (Mozaik + Gemini, `:8787`), and web (Vite, `:5173`). Run each block from the repository root in its own terminal. `sol-core` is expected next to this repository.
 
 ```bash
-# backend
+# 1. backend
 cd backend
 python -m venv .venv && . .venv/bin/activate
 pip install -e ../../sol-core -e ".[dev]"   # or: pip install "sol-core @ git+https://github.com/NIkOS-0/sol-core@v0.1.0"
-cp .env.example .env                         # COINGECKO_API_KEY, LLM_*, PUBLIC_BASE_URL, SOLANA_CLUSTER
-uvicorn lens.app:app --reload
+cp .env.example .env                         # DATA_PROVIDER=fixture by default; CoinGecko key only for live data
+uvicorn lens.app:app --port 8000
 
-# web
-cd ../web
+# 2. agents (new terminal)
+cd agents
 npm install
-npm run dev            # VITE_MOCK=1 npm run dev to run on sample data
+cp .env.example .env                         # GEMINI_API_KEY, ORCHESTRATOR_URL, SERVICE_TOKEN, MOZAIK_MODEL
+npm run dev                                  # http://localhost:8787
+
+# 3. web (new terminal)
+cd web
+npm install
+npm run dev                                  # http://localhost:5173
 ```
 
+Mock UI without backend/agents (includes clickable matches and chart data):
+
+```bash
+cd web
+VITE_MOCK=1 npm run dev
+```
+
+Smoke checks:
+
+```bash
+curl -s localhost:8000/api/v1/healthz
+curl -s -H "X-Service-Token: dev-service-token" localhost:8000/api/v1/health
+curl -s localhost:8787/healthz
+curl -s "localhost:8787/api/pools/<pool-address>?tf=1h"
+```
+
+Live market data: set `DATA_PROVIDER=coingecko` in `backend/.env` (the CoinGecko key stays server-side) and restart the backend. The default `fixture` provider replays the recorded snapshot in `sol-core/fixtures/` and makes no network calls.
+
 Docker: `docker compose up -d` (see `docker-compose.yml`).
+
+## Known issues
+
+- **`max_drawdown_pct` sign.** The metric is a negative percentage (e.g. `-83` means an 83% drawdown). Conditions are plain numeric comparisons, so `{"metric":"max_drawdown_pct","op":"lt","value":25}` incorrectly passes a token with an `-83%` drawdown. Until the core semantics change, use `{"metric":"max_drawdown_pct","op":"gt","value":-25}` for "drawdown no worse than 25%". Fix pending in `sol-core`.
+- **Fixture mode is a snapshot, not live data.** The default provider replays the CoinGecko snapshot in `sol-core/fixtures/` (`recorded_at` in `fixtures/meta.json`). `as_of` in a result is the query time; `universe_as_of` is the market snapshot time. Attribution still says "Data: CoinGecko" because the fixtures are recorded CoinGecko responses. Set `DATA_PROVIDER=coingecko` for live data.
+- **Liquidity fallback.** With no soft conditions, `final_score` is `null`; the engine falls back to liquidity and adds `ranking_fallback_liquidity` to `warnings`.
+- **Market cap may be unknown.** `market_cap_usd` is `null` for unverified tokens; FDV is shown separately and is never substituted for market cap.
 
 ## Screenshots
 
@@ -60,6 +95,7 @@ Everything in this repository and in `sol-core` was built from December 1, 2026.
 
 - Historical outcomes cover pools CoinGecko currently returns; dead or delisted pools may be missing, so outcomes can be biased upward.
 - Match scores measure similarity to your query. They are **not** a probability of price increase.
+- The pool inspector chart is currently fixed to `1h` and shows total volume; timeframe switching, buy/sell volume split and individual trades are future work.
 - Attestations run on Solana devnet by default.
 
 ## Attribution & license

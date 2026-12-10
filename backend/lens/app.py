@@ -1,0 +1,54 @@
+"""SolanaScope orchestrator app: mounts the sol-core router under /api/v1."""
+
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sol_core.api.deps import build_core_deps
+from sol_core.api.router import build_core_router
+
+from .auth import require_service_token
+from .provider import build_provider
+from .routes.product import router as product_router
+from .scheduler import start_scheduler, stop_scheduler
+from .settings import get_settings
+
+log = logging.getLogger("lens.app")
+
+settings = get_settings()
+provider = build_provider(settings)
+deps = build_core_deps(provider, llm=None)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    refresh = getattr(provider, "refresh_universe", None)
+    if refresh is not None:
+        try:
+            universe = refresh()
+            log.info("universe ready: %s pools", len(universe.pools))
+        except Exception as exc:  # noqa: BLE001
+            log.warning("initial universe refresh failed: %s", exc)
+    scheduler = start_scheduler(provider, settings)
+    try:
+        yield
+    finally:
+        stop_scheduler(scheduler)
+
+
+app = FastAPI(title="SolanaScope Orchestrator", version="0.1.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=list(settings.cors_origins),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.include_router(
+    build_core_router(deps),
+    prefix="/api/v1",
+    dependencies=[Depends(require_service_token)],
+)
+app.include_router(product_router, prefix="/api/v1")
