@@ -5,9 +5,16 @@ import { MatchCard } from "./MatchCard"
 interface ResultsPanelProps {
   summary: SearchSummary | null
   busy: boolean
+  selectedPoolAddress: string | null
+  onSelectPool: (poolAddress: string) => void
 }
 
-export function ResultsPanel({ summary, busy }: ResultsPanelProps) {
+export function ResultsPanel({
+  summary,
+  busy,
+  selectedPoolAddress,
+  onSelectPool,
+}: ResultsPanelProps) {
   if (!summary) {
     return (
       <section className="panel results-panel" aria-busy={busy}>
@@ -23,6 +30,8 @@ export function ResultsPanel({ summary, busy }: ResultsPanelProps) {
       </section>
     )
   }
+
+  const hasSelectable = summary.matches.some((match) => Boolean(match.pool_address))
 
   return (
     <section className="panel results-panel" aria-busy={busy} aria-live="polite">
@@ -52,9 +61,17 @@ export function ResultsPanel({ summary, busy }: ResultsPanelProps) {
               Showing {summary.matches.length} of {summary.count} matches.
             </p>
           )}
+          {hasSelectable && (
+            <p className="showing">Select a match to inspect its pool.</p>
+          )}
           <div className="match-list">
             {summary.matches.map((match, index) => (
-              <MatchCard key={`${match.symbol}-${match.dex}-${index}`} match={match} />
+              <MatchCard
+                key={`${match.symbol}-${match.dex}-${index}`}
+                match={match}
+                selected={match.pool_address === selectedPoolAddress}
+                onSelect={onSelectPool}
+              />
             ))}
           </div>
         </>

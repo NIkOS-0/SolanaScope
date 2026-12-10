@@ -57,6 +57,46 @@ export interface SearchSummary {
   matches: MatchSummary[]
 }
 
+export type PoolTimeframe = "1m" | "5m" | "15m" | "1h" | "4h" | "1d"
+export type PoolWindow = "m5" | "h1" | "h6" | "h24"
+
+export interface PoolOhlcv {
+  timeframe: PoolTimeframe
+  ts: number[]
+  open: number[]
+  high: number[]
+  low: number[]
+  close: number[]
+  volume: number[]
+}
+
+export interface PoolSnapshot {
+  pool_address: string
+  base_token_mint: string
+  quote_token_mint: string
+  symbol: string
+  name: string
+  dex: string
+  price_usd: number | null
+  market_cap_usd: number | null
+  fdv_usd: number | null
+  liquidity_usd: number | null
+  volume_usd: Record<PoolWindow, number | null>
+  price_change_pct: Record<PoolWindow, number | null>
+  buys: Record<PoolWindow, number | null>
+  sells: Record<PoolWindow, number | null>
+  buyers: Record<PoolWindow, number | null>
+  sellers: Record<PoolWindow, number | null>
+  pool_created_at: string | null
+  as_of: string
+  extra: Record<string, number | null>
+}
+
+export interface PoolDetailResponse {
+  snapshot: PoolSnapshot
+  ohlcv: PoolOhlcv | null
+}
+
 export interface ChatHandlers {
   onStatus?: (event: ProgressEvent) => void
   onAnswer?: (text: string) => void

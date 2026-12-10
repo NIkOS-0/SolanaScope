@@ -1,3 +1,5 @@
+import type { KeyboardEvent } from "react"
+
 import {
   formatConditionValue,
   formatMetricLabel,
@@ -9,19 +11,46 @@ import type { MatchSummary } from "../types"
 
 interface MatchCardProps {
   match: MatchSummary
+  selected: boolean
+  onSelect: (poolAddress: string) => void
 }
 
-export function MatchCard({ match }: MatchCardProps) {
+export function MatchCard({ match, selected, onSelect }: MatchCardProps) {
   const metrics = Object.entries(match.key_metrics)
+  const selectable = Boolean(match.pool_address)
+
+  const select = () => {
+    if (selectable) onSelect(match.pool_address)
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== "Enter" && event.key !== " ") return
+    event.preventDefault()
+    select()
+  }
 
   return (
-    <article className="match-card">
+    <article
+      className={[
+        "match-card",
+        selectable ? "match-card-selectable" : "",
+        selected ? "match-card-selected" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      role={selectable ? "button" : undefined}
+      tabIndex={selectable ? 0 : undefined}
+      aria-pressed={selectable ? selected : undefined}
+      onClick={selectable ? select : undefined}
+      onKeyDown={selectable ? handleKeyDown : undefined}
+    >
       <header className="match-head">
         <div>
           <h3>{match.symbol}</h3>
           <p className="muted">{match.name}</p>
         </div>
         <div className="badges">
+          {selected && <span className="badge badge-selected">Inspecting</span>}
           <span className="badge">{match.dex}</span>
           <span className={match.status === "match" ? "badge badge-match" : "badge"}>
             {match.status}
