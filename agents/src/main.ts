@@ -5,7 +5,10 @@ import express from "express"
 import { config } from "./config"
 import { friendlyFailureMessage } from "./errors"
 import { BusyError, runTurn } from "./gateway"
+import { orchestrator } from "./orchestrator"
 import { resolveRuntime } from "./runtime"
+
+const POOL_TIMEFRAMES = new Set(["1m", "5m", "15m", "1h", "4h", "1d"])
 
 process.on("unhandledRejection", (reason) => {
   console.error("[agents] unhandledRejection:", reason)
@@ -49,6 +52,56 @@ app.get("/healthz", (_req, res) => {
     model: config.model,
     geminiKey: Boolean(process.env.GEMINI_API_KEY),
   })
+})
+
+app.get("/api/pools/:address", async (req, res) => {
+  const address = req.params.address?.trim() ?? ""
+  if (!address) {
+    res.status(400).json({ error: "address_required" })
+    return
+  }
+
+  const tfQuery = req.query.tf
+  if (tfQuery !== undefined && typeof tfQuery !== "string") {
+    res.status(400).json({ error: "invalid_timeframe", allowed: [...POOL_TIMEFRAMES] })
+    return
+  }
+  const tf = (tfQuery ?? "1h").trim()
+  if (!POOL_TIMEFRAMES.has(tf)) {
+    res.status(400).json({ error: "invalid_timeframe", allowed: [...POOL_TIMEFRAMES] })
+    return
+  }
+
+  try {
+    const result = await orchestrator.getPoolResult(address, tf)
+    if (result.ok) {
+      res.json(result.data)
+      return
+    }
+    if (result.status === 404) {
+      res.status(404).json({ error: "pool_not_found", message: "Pool not found." })
+      return
+    }
+    if (result.status === 429) {
+      res.status(429).json({
+        error: "budget_exhausted",
+        message: "Market data is temporarily unavailable. Try again shortly.",
+      })
+      return
+    }
+    if (result.status === 503) {
+      res.status(503).json({
+        error: "data_unavailable",
+        message: "Market data is not ready yet. Try again shortly.",
+      })
+      return
+    }
+    console.error(`[agents] pool ${address} failed with ${result.status}:`, result.detail)
+    res.status(502).json({ error: "pool_unavailable", message: "Unable to load pool data." })
+  } catch (error) {
+    console.error(`[agents] pool ${address} request failed:`, error)
+    res.status(502).json({ error: "pool_unavailable", message: "Unable to load pool data." })
+  }
 })
 
 app.post("/api/chat", async (req, res) => {
