@@ -24,7 +24,6 @@ export function useChat() {
 
       setBusy(true)
       setError(null)
-      setSummary(null)
       setStatus("Understanding your request")
       setMessages((current) => [...current, { id: nextMessageId(), role: "user", text: message }])
 
@@ -36,7 +35,9 @@ export function useChat() {
               ...current,
               { id: nextMessageId(), role: "assistant", text },
             ]),
-          onResult: (result) => setSummary(result),
+          onResult: (result) => {
+            if (result !== null) setSummary(result)
+          },
         })
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : String(cause))

@@ -14,7 +14,7 @@ import {
 
 import { config } from "./config"
 import { createGeminiClient } from "./gemini-client"
-import { dataTools } from "./tools"
+import { dataTools, rememberAgentSearchSummary } from "./tools"
 
 export interface ProgressEvent {
   phase: string
@@ -45,6 +45,7 @@ Available tools:
 - get_pool: one pool's snapshot and optional OHLCV.
 
 Workflow:
+For every new request, call execute_search at least once. Do not answer from earlier tool results or memory.
 1. If unsure about metric ids or params, call list_metrics / get_query_schema (once).
 2. Translate the description into a Query:
    - version "1.0", network "solana".
@@ -158,7 +159,11 @@ const findMatchingTokens: Tool = {
     required: ["description"],
     additionalProperties: false,
   },
-  invoke: async (args: { description: string }) => delegateImpl(args.description),
+  invoke: async (args: { description: string }) => {
+    const text = await delegateImpl(args.description)
+    rememberAgentSearchSummary(text)
+    return text
+  },
 }
 
 const agent2 = createAgent({
