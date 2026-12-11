@@ -531,7 +531,7 @@ button:focus-visible {
     "dot label status"
     ". target actual";
   gap: 2px 8px;
-  align-items: center;
+  align-items: start;
   padding: 7px 9px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.02);
@@ -542,12 +542,27 @@ button:focus-visible {
   grid-area: dot;
   width: 8px;
   height: 8px;
+  margin-top: 4px;
   border-radius: 50%;
   background: var(--muted);
 }
 
-.condition-label {
+.condition-main {
   grid-area: label;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.condition-label {
+  overflow-wrap: anywhere;
+}
+
+.condition-meta {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -605,6 +620,96 @@ button:focus-visible {
   color: var(--muted);
   font-size: 11px;
 }
+
+.patterns-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pattern-item {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.pattern-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 9px;
+  cursor: pointer;
+  font-size: 11px;
+  align-items: center;
+}
+
+.pattern-status {
+  text-transform: uppercase;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.pattern-status-pass { color: var(--pass); }
+.pattern-status-fail { color: var(--danger); }
+
+.pattern-detail {
+  padding: 0 9px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.pattern-note {
+  color: #fcd34d;
+  line-height: 1.4;
+}
+
+.structure-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.structure-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  font-size: 10px;
+}
+
+.structure-ok span:last-child { color: var(--pass); }
+.structure-fail span:last-child { color: var(--danger); }
+
+.exclusions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.exclusions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.exclusions-list li {
+  display: grid;
+  grid-template-columns: minmax(60px, auto) minmax(80px, auto) minmax(0, 1fr);
+  gap: 8px;
+  font-size: 11px;
+  align-items: start;
+}
+
+.exclusion-symbol { color: var(--text); }
+.exclusion-reason { color: var(--muted); overflow-wrap: anywhere; }
 
 .details {
   padding-top: 10px;

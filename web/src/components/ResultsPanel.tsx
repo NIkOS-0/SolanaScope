@@ -93,6 +93,20 @@ export function ResultsPanel({
               </li>
             ))}
           </ul>
+          {summary.exclusions_sample && summary.exclusions_sample.length > 0 && (
+            <div className="exclusions">
+              <p className="muted">Exclusions (sample)</p>
+              <ul className="exclusions-list">
+                {summary.exclusions_sample.map((ex, i) => (
+                  <li key={`${ex.pool_address}-${i}`}>
+                    <span className="exclusion-symbol">{ex.symbol || ex.pool_address.slice(0, 8)}</span>
+                    <span className="muted">{ex.stage.replaceAll("_", " ")}</span>
+                    <span className="exclusion-reason">{ex.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </details>
 

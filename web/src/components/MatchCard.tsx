@@ -2,17 +2,48 @@ import type { KeyboardEvent } from "react"
 
 import {
   formatConditionValue,
+  formatDateTime,
   formatMetricLabel,
   formatMetricValue,
   formatNumber,
   formatOp,
 } from "../format"
-import type { MatchSummary } from "../types"
+import type { ConditionSummary, MatchSummary, PatternSummary } from "../types"
 
 interface MatchCardProps {
   match: MatchSummary
   selected: boolean
   onSelect: (poolAddress: string) => void
+}
+
+function formatParams(params?: Record<string, unknown>): string | null {
+  if (!params) return null
+  const entries = Object.entries(params).filter(([, value]) => value !== null && value !== undefined && value !== "")
+  if (entries.length === 0) return null
+  return entries.map(([key, value]) => `${key}=${String(value)}`).join(" ")
+}
+
+function conditionMeta(condition: ConditionSummary): string | null {
+  const bits = [
+    formatParams(condition.params),
+    condition.source ? `src ${condition.source}` : null,
+    condition.as_of ? `as of ${formatDateTime(condition.as_of)}` : null,
+    condition.note ? condition.note : null,
+    !condition.required ? "soft" : null,
+  ].filter(Boolean)
+  return bits.length > 0 ? bits.join(" · ") : null
+}
+
+function patternMeta(pattern: PatternSummary): string {
+  const bits = [
+    pattern.timeframe ? `tf ${pattern.timeframe}` : null,
+    pattern.algorithm ? pattern.algorithm : null,
+    pattern.matched_start_ts && pattern.matched_end_ts
+      ? `${formatDateTime(new Date(pattern.matched_start_ts * 1000).toISOString())} → ${formatDateTime(new Date(pattern.matched_end_ts * 1000).toISOString())}`
+      : null,
+    pattern.required === false ? "soft" : null,
+  ].filter(Boolean)
+  return bits.join(" · ")
 }
 
 export function MatchCard({ match, selected, onSelect }: MatchCardProps) {
@@ -84,14 +115,19 @@ export function MatchCard({ match, selected, onSelect }: MatchCardProps) {
                     condition.unit,
                   )}`
                 : `${formatOp(condition.op)} ${formatConditionValue(condition.value, condition.unit)}`
+            const meta = conditionMeta(condition)
 
             return (
               <li
-                key={`${condition.metric}-${index}`}
+                key={`${condition.path ?? condition.metric}-${index}`}
                 className={`condition condition-${condition.status}`}
+                title={condition.path ?? undefined}
               >
                 <span className="condition-dot" aria-hidden="true" />
-                <span className="condition-label">{formatMetricLabel(condition.metric)}</span>
+                <div className="condition-main">
+                  <span className="condition-label">{formatMetricLabel(condition.metric)}</span>
+                  {meta && <span className="condition-meta">{meta}</span>}
+                </div>
                 <span className="condition-status">{condition.status}</span>
                 <span className="condition-target">{target}</span>
                 <span className="condition-actual">
@@ -104,14 +140,42 @@ export function MatchCard({ match, selected, onSelect }: MatchCardProps) {
       )}
 
       {match.patterns.length > 0 && (
-        <ul className="patterns">
-          {match.patterns.map((pattern) => (
-            <li key={pattern.index}>
-              Pattern #{pattern.index} · similarity{" "}
-              {pattern.similarity === null ? "—" : formatNumber(pattern.similarity)} · {pattern.status}
-            </li>
-          ))}
-        </ul>
+        <div className="patterns-block">
+          {match.patterns.map((pattern) => {
+            const meta = patternMeta(pattern)
+            return (
+              <details key={pattern.index} className="pattern-item">
+                <summary className="pattern-summary">
+                  <span>Pattern #{pattern.index}</span>
+                  <span className={`pattern-status pattern-status-${pattern.status}`}>{pattern.status}</span>
+                  <span className="muted">
+                    sim {pattern.similarity === null ? "—" : formatNumber(pattern.similarity)}
+                  </span>
+                  {meta && <span className="muted">{meta}</span>}
+                </summary>
+                <div className="pattern-detail">
+                  {pattern.structure_ok !== null && pattern.structure_ok !== undefined && (
+                    <p className="muted">Structure: {pattern.structure_ok ? "ok" : "failed"}</p>
+                  )}
+                  {pattern.note && <p className="pattern-note">{pattern.note}</p>}
+                  {pattern.structure && pattern.structure.length > 0 && (
+                    <ul className="structure-list">
+                      {pattern.structure.map((check, i) => (
+                        <li key={`${check.name}-${i}`} className={check.ok ? "structure-ok" : "structure-fail"}>
+                          <span>{check.name}</span>
+                          <span className="muted">
+                            {formatNumber(check.value)} {check.threshold}
+                          </span>
+                          <span>{check.ok ? "ok" : "fail"}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </details>
+            )
+          })}
+        </div>
       )}
     </article>
   )
