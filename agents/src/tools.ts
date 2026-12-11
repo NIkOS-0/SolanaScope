@@ -79,6 +79,7 @@ export interface SearchSummary {
 }
 
 let lastSearch: SearchSummary | null = null
+let searchRanThisTurn = false
 
 export function getLastSearchSummary(): SearchSummary | null {
   return lastSearch
@@ -86,6 +87,14 @@ export function getLastSearchSummary(): SearchSummary | null {
 
 export function resetLastSearchSummary(): void {
   lastSearch = null
+}
+
+export function beginSearchTurn(): void {
+  searchRanThisTurn = false
+}
+
+export function didSearchRunThisTurn(): boolean {
+  return searchRanThisTurn
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -341,6 +350,7 @@ export const dataTools: Tool[] = [
       if (res.ok) {
         const summary = summarize(res.data)
         lastSearch = summary
+        searchRanThisTurn = true
         return summary
       }
       return { error: "search_failed", status: res.status, detail: res.detail }

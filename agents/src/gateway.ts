@@ -1,5 +1,5 @@
 import { resolveRuntime, sendMessage, user, type ProgressEvent } from "./runtime"
-import { getLastSearchSummary, resetLastSearchSummary, type SearchSummary } from "./tools"
+import { beginSearchTurn, didSearchRunThisTurn, getLastSearchSummary, type SearchSummary } from "./tools"
 
 export interface ChatContextMatch {
   pool_address: string
@@ -51,7 +51,7 @@ export async function runTurn(
   busy = true
 
   const state = resolveRuntime().state
-  resetLastSearchSummary()
+  beginSearchTurn()
   state.emit = emit
   emit({ phase: "start", message: "understanding your request" })
 
@@ -73,7 +73,7 @@ export async function runTurn(
       sendMessage(messageWithContext, user.getId())
     })
 
-    return { answer, summary: getLastSearchSummary() }
+    return { answer, summary: didSearchRunThisTurn() ? getLastSearchSummary() : null }
   } finally {
     state.pendingAnswer = undefined
     state.emit = undefined
