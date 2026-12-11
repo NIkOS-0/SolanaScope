@@ -4,6 +4,7 @@ export interface FollowupIntent {
   kind: "follow_up" | "search"
   reason: string
   target?: ChatContextMatch
+  targets?: ChatContextMatch[]
   tf?: string
 }
 
@@ -46,7 +47,7 @@ function hasExplicitSearchIntent(message: string): boolean {
   return false
 }
 
-function resolveByMention(message: string, matches: ChatContextMatch[]): ChatContextMatch | undefined {
+function resolveByMention(message: string, matches: ChatContextMatch[]): ChatContextMatch[] {
   const hits = matches.filter((m) => {
     if (m.pool_address && message.toLowerCase().includes(m.pool_address.toLowerCase())) return true
     if (m.symbol && containsToken(message, m.symbol)) return true
@@ -54,8 +55,9 @@ function resolveByMention(message: string, matches: ChatContextMatch[]): ChatCon
     if (m.name && normalize(m.name).length >= 4 && containsToken(message, m.name)) return true
     return false
   })
-  if (hits.length === 1) return hits[0]
-  return undefined
+  const uniq = new Map<string, ChatContextMatch>()
+  for (const hit of hits) uniq.set(hit.pool_address, hit)
+  return [...uniq.values()]
 }
 
 export function resolveFollowupIntent(message: string, context?: ChatContext): FollowupIntent {
@@ -65,27 +67,41 @@ export function resolveFollowupIntent(message: string, context?: ChatContext): F
 
   const mentioned = resolveByMention(message, matches)
   const deictic = DEICTIC_RE.test(message)
+  const explicitSearch = hasExplicitSearchIntent(message)
+
+  if (mentioned.length > 0 && !explicitSearch) {
+    return {
+      kind: "follow_up",
+      reason: mentioned.length === 1 ? "mentioned_token" : "mentioned_tokens",
+      target: mentioned[0],
+      targets: mentioned,
+      tf,
+    }
+  }
 
   let target: ChatContextMatch | undefined
   let targetReason = ""
-  if (mentioned) {
-    target = mentioned
-    targetReason = "mentioned_token"
-  } else if (selected && (deictic || matches.length === 1)) {
+  if (selected && (deictic || matches.length === 1)) {
     target = selected
     targetReason = deictic ? "selected_deictic" : "only_match"
+  } else if (deictic && !explicitSearch && selected) {
+    target = selected
+    targetReason = "selected_fallback"
   }
 
-  const explicitSearch = hasExplicitSearchIntent(message)
   if (target && !explicitSearch) {
-    return { kind: "follow_up", reason: targetReason, target, tf }
+    return { kind: "follow_up", reason: targetReason, target, targets: [target], tf }
   }
 
-  if (!target && deictic && !explicitSearch && selected) {
-    return { kind: "follow_up", reason: "selected_fallback", target: selected, tf }
+  if (explicitSearch) {
+    return {
+      kind: "search",
+      reason: mentioned.length > 0 ? "explicit_search_with_target" : "explicit_search",
+      target: mentioned[0] ?? target,
+      targets: mentioned.length > 0 ? mentioned : target ? [target] : undefined,
+      tf,
+    }
   }
-
-  if (explicitSearch) return { kind: "search", reason: target ? "explicit_search_with_target" : "explicit_search", target, tf }
-  if (!target) return { kind: "search", reason: "no_target", tf }
-  return { kind: "search", reason: "ambiguous", target, tf }
+  if (!target && mentioned.length === 0) return { kind: "search", reason: "no_target", tf }
+  return { kind: "search", reason: "ambiguous", target, targets: target ? [target] : undefined, tf }
 }

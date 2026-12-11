@@ -59,9 +59,10 @@ export async function answerFollowup(args: {
   target: ChatContextMatch
   pool: PoolPayload | null
   poolError?: string | null
+  extraTargets?: Array<{ target: ChatContextMatch; pool: PoolPayload | null; poolError?: string | null }>
   emit?: (event: ProgressEvent) => void
 }): Promise<string> {
-  const { message, target, pool, poolError, emit } = args
+  const { message, target, pool, poolError, extraTargets, emit } = args
   emit?.({ phase: "data", message: "loading pool details" })
 
   const apiKey = process.env.GEMINI_API_KEY
@@ -76,10 +77,20 @@ export async function answerFollowup(args: {
   const client = createGeminiClient(config.openaiCompatBaseUrl, apiKey)
   const payload = {
     question: message,
-    target,
-    pool_snapshot: pickSnapshot(pool?.snapshot),
-    ohlcv_summary: ohlcvSummary(pool?.ohlcv),
-    pool_error: poolError ?? null,
+    targets: [
+      {
+        target,
+        pool_snapshot: pickSnapshot(pool?.snapshot),
+        ohlcv_summary: ohlcvSummary(pool?.ohlcv),
+        pool_error: poolError ?? null,
+      },
+      ...(extraTargets ?? []).map((item) => ({
+        target: item.target,
+        pool_snapshot: pickSnapshot(item.pool?.snapshot),
+        ohlcv_summary: ohlcvSummary(item.pool?.ohlcv),
+        pool_error: item.poolError ?? null,
+      })),
+    ],
   }
 
   const system = `You are SolanaScope, a concise crypto research assistant.

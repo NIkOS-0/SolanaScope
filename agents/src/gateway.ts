@@ -61,19 +61,37 @@ export async function runTurn(
   try {
     const intent = resolveFollowupIntent(message, context)
     if (intent.kind === "follow_up" && intent.target?.pool_address) {
-      emit({ phase: "route", message: `follow-up: ${intent.target.symbol || intent.target.pool_address}` })
-      const poolRes = await orchestrator.getPoolResult(intent.target.pool_address, intent.tf ?? "1h")
+      const targets = (intent.targets && intent.targets.length > 0 ? intent.targets : [intent.target]).slice(0, 3)
+      console.log(`[agents] followup_resolved reason=${intent.reason} targets=${targets.map((t) => t.symbol || t.pool_address).join(",")} tf=${intent.tf ?? "1h"}`)
+      emit({ phase: "route", message: `follow-up: ${targets.map((t) => t.symbol || t.pool_address).join(", ")}` })
+      const poolResults = await Promise.all(
+        targets.map(async (target) => ({ target, res: await orchestrator.getPoolResult(target.pool_address, intent.tf ?? "1h") })),
+      )
+      const [primary, ...rest] = poolResults
       const answer = await answerFollowup({
         message,
-        target: intent.target,
-        pool: poolRes.ok ? (poolRes.data as any) : null,
-        poolError: poolRes.ok ? null : `pool_fetch_failed:${poolRes.status}`,
+        target: primary.target,
+        pool: primary.res.ok ? (primary.res.data as any) : null,
+        poolError: primary.res.ok ? null : `pool_fetch_failed:${primary.res.status}`,
+        extraTargets: rest.map((item) => ({
+          target: item.target,
+          pool: item.res.ok ? (item.res.data as any) : null,
+          poolError: item.res.ok ? null : `pool_fetch_failed:${item.res.status}`,
+        })),
         emit,
       })
       return { answer, summary: null }
     }
 
-    const messageWithContext = `${formatContext(context)}${message}`
+    console.log(`[agents] fallback_search reason=${intent.reason}${intent.target ? ` target=${intent.target.symbol || intent.target.pool_address}` : ""}`)
+
+    const routeHint =
+      intent.reason === "explicit_search_with_target"
+        ? "[Routing note] User mentioned a current token but asked for a new search/comparison. Run a new search; do not treat as a follow-up.\n\n"
+        : intent.reason === "ambiguous"
+          ? "[Routing note] Token reference was ambiguous. Ask a brief clarification or proceed with search only if clearly requested.\n\n"
+          : ""
+    const messageWithContext = `${routeHint}${formatContext(context)}${message}`
     const answer = await new Promise<string>((resolve, reject) => {
       const timer = setTimeout(() => {
         state.pendingAnswer = undefined
