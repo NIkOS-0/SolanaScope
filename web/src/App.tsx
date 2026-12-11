@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import { agentsConfig } from "./api/agents"
 import { getHealth } from "./api/health"
@@ -22,27 +22,32 @@ export function App() {
     }
   }, [summary, selectedPoolAddress])
 
-  useEffect(() => {
-    let active = true
-    const load = async () => {
-      const controller = new AbortController()
-      try {
-        const next = await getHealth(controller.signal)
-        if (!active) return
-        setHealth(next)
-        setHealthError(null)
-      } catch (cause) {
-        if (!active) return
-        setHealthError(cause instanceof Error ? cause.message : "Health unavailable")
-      }
-    }
-    void load()
-    const id = setInterval(load, 45000)
-    return () => {
-      active = false
-      clearInterval(id)
+  const refreshHealth = useCallback(async () => {
+    const controller = new AbortController()
+    try {
+      const next = await getHealth(controller.signal)
+      setHealth(next)
+      setHealthError(null)
+    } catch (cause) {
+      if ((cause as Error)?.name === "AbortError") return
+      setHealthError(cause instanceof Error ? cause.message : "Health unavailable")
     }
   }, [])
+
+  useEffect(() => {
+    void refreshHealth()
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") void refreshHealth()
+    }, 45000)
+    const onVis = () => {
+      if (document.visibilityState === "visible") void refreshHealth()
+    }
+    document.addEventListener("visibilitychange", onVis)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener("visibilitychange", onVis)
+    }
+  }, [refreshHealth])
 
   const selectedMatch =
     summary?.matches.find((match) => match.pool_address === selectedPoolAddress) ?? null
@@ -53,8 +58,9 @@ export function App() {
 
   const budget = health?.budget
   const budgetLabel = budget
-    ? `calls ${budget.calls_today}/${budget.daily_budget}${budget.exhausted_all ? " · exhausted" : budget.exhausted_background ? " · bg limited" : ""}`
+    ? `calls ${budget.calls_today}/${budget.daily_budget}${budget.exhausted_all ? " · budget exhausted" : budget.exhausted_background ? " · bg budget limited" : ""}`
     : null
+  const budgetClass = budget?.exhausted_all ? " budget-exhausted" : budget?.exhausted_background ? " budget-limited" : ""
 
   return (
     <div className="app">
@@ -67,13 +73,18 @@ export function App() {
           <span className={agentsConfig.useMock ? "mode-badge mock" : "mode-badge"}>
             {agentsConfig.useMock ? "Mock data" : "Live agents"}
           </span>
-          <div className={`health-pill health-${health?.status ?? (healthError ? "down" : "loading")}`} title={healthError ?? undefined}>
+          <button
+            type="button"
+            className={`health-pill health-${health?.status ?? (healthError ? "down" : "loading")}${budgetClass}`}
+            title={healthError ?? "Refresh health"}
+            onClick={() => void refreshHealth()}
+          >
             <span className="health-dot" aria-hidden="true" />
             <span>{health ? health.status : healthError ? "health unavailable" : "health…"}</span>
             {health && <span className="muted">{health.universe_size} pools</span>}
             {health?.universe_as_of && <span className="muted">as of {formatDateTime(health.universe_as_of)}</span>}
-            {budgetLabel && <span className="muted">{budgetLabel}</span>}
-          </div>
+            {budgetLabel && <span className={budget?.exhausted_all ? "budget-flag bad" : budget?.exhausted_background ? "budget-flag warn" : "muted"}>{budgetLabel}</span>}
+          </button>
         </div>
       </header>
 

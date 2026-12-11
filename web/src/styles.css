@@ -136,6 +136,49 @@ button:focus-visible {
   letter-spacing: normal;
 }
 
+button.health-pill {
+  cursor: pointer;
+  color: inherit;
+}
+
+button.health-pill:hover {
+  border-color: var(--border-strong);
+}
+
+.budget-flag {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.budget-flag.warn { color: var(--warning); }
+.budget-flag.bad { color: var(--danger); }
+.budget-exhausted { border-color: rgba(248, 113, 113, 0.35); }
+.budget-limited { border-color: rgba(251, 191, 36, 0.3); }
+
+.subdetails {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.subdetails summary {
+  cursor: pointer;
+}
+
+.query-json {
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  max-height: 260px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  color: #c7d7ea;
+  font-size: 10px;
+  line-height: 1.45;
+  white-space: pre;
+}
+
 .layout {
   flex: 1;
   display: grid;

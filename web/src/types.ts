@@ -84,6 +84,9 @@ export interface SearchSummary {
   data_sources: string[]
   warnings: string[]
   not_evaluated_budget: number
+  calls_used?: number
+  core_version?: string
+  query?: unknown
   stages: StageSummary[]
   exclusions_sample?: ExclusionSummary[]
   matches: MatchSummary[]

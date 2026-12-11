@@ -70,6 +70,9 @@ export interface SearchSummary {
   data_sources: string[]
   warnings: string[]
   not_evaluated_budget: number
+  calls_used?: number
+  core_version?: string
+  query?: unknown
   stages: Array<{ name: string; count: number }>
   exclusions_sample: ExclusionSummary[]
   matches: MatchSummary[]
@@ -171,6 +174,9 @@ export function rememberAgentSearchSummary(text: string): void {
     warnings: stringArray(payload.warnings),
     not_evaluated_budget:
       typeof payload.not_evaluated_budget === "number" ? payload.not_evaluated_budget : 0,
+    calls_used: typeof payload.calls_used === "number" ? payload.calls_used : undefined,
+    core_version: typeof payload.core_version === "string" ? payload.core_version : undefined,
+    query: payload.query,
     stages: Array.isArray(payload.stages)
       ? payload.stages.map((s) => {
           const stage = asRecord(s) ?? {}
@@ -262,6 +268,9 @@ function summarize(result: any): SearchSummary {
     data_sources: stringArray(result.data_sources),
     warnings: stringArray(result.warnings),
     not_evaluated_budget: typeof result.not_evaluated_budget === "number" ? result.not_evaluated_budget : 0,
+    calls_used: typeof result.calls_used === "number" ? result.calls_used : undefined,
+    core_version: typeof result.core_version === "string" ? result.core_version : undefined,
+    query: result.query,
     stages: Array.isArray(result.stages)
       ? result.stages.map((s: any) => ({
           name: String(asRecord(s)?.name ?? ""),
