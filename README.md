@@ -92,9 +92,13 @@ Docker: `docker compose up -d` (see `docker-compose.yml`).
 - **Market cap may be unknown.** `market_cap_usd` is `null` for unverified tokens; FDV is shown separately and is never substituted for market cap.
 - **`/api/v1/health` is service-protected.** The web UI gets health/budget via the agents proxy (`/api/health`); direct browser calls to orchestrator `/api/v1/health` require the service token.
 
-## Screenshots
+## Video demo
 
-_TBD: 2–4 screenshots / GIFs_
+
+
+https://github.com/user-attachments/assets/56ec7101-0ecc-44f8-90f6-078496192206
+
+
 
 ## Built during the hackathon
 
