@@ -54,6 +54,24 @@ app.get("/healthz", (_req, res) => {
   })
 })
 
+app.get("/api/health", async (_req, res) => {
+  try {
+    const result = await orchestrator.getHealth()
+    if (result.ok) {
+      res.json(result.data)
+      return
+    }
+    res.status(result.status).json({
+      error: "orchestrator_unavailable",
+      message: "Unable to load orchestrator health.",
+      detail: result.detail,
+    })
+  } catch (error) {
+    console.error("[agents] health request failed:", error)
+    res.status(502).json({ error: "orchestrator_unavailable", message: "Unable to load orchestrator health." })
+  }
+})
+
 app.get("/api/pools/:address", async (req, res) => {
   const address = req.params.address?.trim() ?? ""
   if (!address) {

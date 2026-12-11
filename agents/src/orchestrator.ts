@@ -44,6 +44,7 @@ export const orchestrator = {
   listMetrics: () => getJson("/api/v1/metrics"),
   listPatterns: () => getJson("/api/v1/patterns"),
   querySchema: () => getJson("/api/v1/query-schema"),
+  getHealth: () => requestJson("/api/v1/health"),
   getPool: (address: string, tf?: string) =>
     getJson(`/api/v1/pools/${encodeURIComponent(address)}${tf ? `?tf=${encodeURIComponent(tf)}` : ""}`),
   getPoolResult: (address: string, tf?: string) =>

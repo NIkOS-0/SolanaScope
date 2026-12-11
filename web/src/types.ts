@@ -134,3 +134,19 @@ export interface ChatHandlers {
   onAnswer?: (text: string) => void
   onResult?: (summary: SearchSummary | null) => void
 }
+
+export interface BudgetStatus {
+  calls_today: number
+  daily_budget: number
+  reserve_fraction: number
+  rpm_limit: number
+  exhausted_background: boolean
+  exhausted_all: boolean
+}
+
+export interface HealthStatus {
+  status: "ok" | "degraded"
+  universe_as_of: string | null
+  universe_size: number
+  budget: BudgetStatus
+}
