@@ -1,3 +1,6 @@
+import { answerFollowup } from "./followupAnswer"
+import { resolveFollowupIntent } from "./followup"
+import { orchestrator } from "./orchestrator"
 import { resolveRuntime, sendMessage, user, type ProgressEvent } from "./runtime"
 import { beginSearchTurn, didSearchRunThisTurn, getLastSearchSummary, type SearchSummary } from "./tools"
 
@@ -56,6 +59,20 @@ export async function runTurn(
   emit({ phase: "start", message: "understanding your request" })
 
   try {
+    const intent = resolveFollowupIntent(message, context)
+    if (intent.kind === "follow_up" && intent.target?.pool_address) {
+      emit({ phase: "route", message: `follow-up: ${intent.target.symbol || intent.target.pool_address}` })
+      const poolRes = await orchestrator.getPoolResult(intent.target.pool_address, intent.tf ?? "1h")
+      const answer = await answerFollowup({
+        message,
+        target: intent.target,
+        pool: poolRes.ok ? (poolRes.data as any) : null,
+        poolError: poolRes.ok ? null : `pool_fetch_failed:${poolRes.status}`,
+        emit,
+      })
+      return { answer, summary: null }
+    }
+
     const messageWithContext = `${formatContext(context)}${message}`
     const answer = await new Promise<string>((resolve, reject) => {
       const timer = setTimeout(() => {
