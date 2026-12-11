@@ -132,6 +132,18 @@ export interface PoolDetailResponse {
   ohlcv: PoolOhlcv | null
 }
 
+export interface ChatContextMatch {
+  pool_address: string
+  symbol: string
+  name: string
+  dex: string
+}
+
+export interface ChatContext {
+  selected?: ChatContextMatch | null
+  matches?: ChatContextMatch[]
+}
+
 export interface ChatHandlers {
   onStatus?: (event: ProgressEvent) => void
   onAnswer?: (text: string) => void

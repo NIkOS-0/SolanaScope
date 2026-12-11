@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react"
 
 import { streamChat } from "../api/agents"
-import type { ChatMessage, SearchSummary } from "../types"
+import type { ChatContext, ChatMessage, SearchSummary } from "../types"
 
 let messageSequence = 0
 
@@ -18,7 +18,7 @@ export function useChat() {
   const [busy, setBusy] = useState(false)
 
   const send = useCallback(
-    async (raw: string) => {
+    async (raw: string, context?: ChatContext) => {
       const message = raw.trim()
       if (!message || busy) return
 
@@ -28,17 +28,21 @@ export function useChat() {
       setMessages((current) => [...current, { id: nextMessageId(), role: "user", text: message }])
 
       try {
-        await streamChat(message, {
-          onStatus: (event) => setStatus(event.message),
-          onAnswer: (text) =>
-            setMessages((current) => [
-              ...current,
-              { id: nextMessageId(), role: "assistant", text },
-            ]),
-          onResult: (result) => {
-            if (result !== null) setSummary(result)
+        await streamChat(
+          message,
+          {
+            onStatus: (event) => setStatus(event.message),
+            onAnswer: (text) =>
+              setMessages((current) => [
+                ...current,
+                { id: nextMessageId(), role: "assistant", text },
+              ]),
+            onResult: (result) => {
+              if (result !== null) setSummary(result)
+            },
           },
-        })
+          { context },
+        )
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : String(cause))
       } finally {

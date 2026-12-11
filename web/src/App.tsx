@@ -56,6 +56,23 @@ export function App() {
     setSelectedPoolAddress((current) => (current === poolAddress ? null : poolAddress))
   }
 
+  const buildChatContext = () => {
+    const selected = selectedMatch
+      ? { pool_address: selectedMatch.pool_address, symbol: selectedMatch.symbol, name: selectedMatch.name, dex: selectedMatch.dex }
+      : null
+    const matches = (summary?.matches ?? []).slice(0, 8).map((m) => ({
+      pool_address: m.pool_address,
+      symbol: m.symbol,
+      name: m.name,
+      dex: m.dex,
+    }))
+    return { selected, matches }
+  }
+
+  const sendWithContext = (message: string) => {
+    void send(message, buildChatContext())
+  }
+
   const budget = health?.budget
   const budgetLabel = budget
     ? `calls ${budget.calls_today}/${budget.daily_budget}${budget.exhausted_all ? " · budget exhausted" : budget.exhausted_background ? " · bg budget limited" : ""}`
@@ -89,7 +106,7 @@ export function App() {
       </header>
 
       <main className="layout">
-        <ChatPanel messages={messages} busy={busy} status={status} error={error} onSend={send} />
+        <ChatPanel messages={messages} busy={busy} status={status} error={error} onSend={sendWithContext} />
         <ResultsPanel
           summary={summary}
           busy={busy}
