@@ -852,12 +852,53 @@ button:focus-visible {
   gap: 8px;
 }
 
+.inspector-chart-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 .inspector-chart-head h3 {
   font-size: 14px;
 }
 
 .inspector-chart-head .muted {
   font-size: 11px;
+}
+
+.timeframe-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tf-tab {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.tf-tab:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.tf-tab-active {
+  border-color: rgba(94, 234, 212, 0.4);
+  background: rgba(94, 234, 212, 0.1);
+  color: var(--accent);
+}
+
+.tf-tab:disabled {
+  opacity: 0.7;
+  cursor: default;
 }
 
 .price-chart {
