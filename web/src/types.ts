@@ -12,7 +12,9 @@ export interface ProgressEvent {
 }
 
 export interface ConditionSummary {
+  path?: string
   metric: string
+  params?: Record<string, unknown>
   op: string
   value: number | null
   value2: number | null
@@ -20,12 +22,41 @@ export interface ConditionSummary {
   status: string
   unit: string
   required: boolean
+  weight?: number
+  source?: string
+  as_of?: string | null
+  note?: string | null
+}
+
+export interface StructureCheckSummary {
+  name: string
+  value: number
+  threshold: string
+  ok: boolean
 }
 
 export interface PatternSummary {
   index: number
   similarity: number | null
   status: string
+  required?: boolean
+  weight?: number
+  algorithm?: string
+  timeframe?: string
+  matched_start_ts?: number | null
+  matched_end_ts?: number | null
+  note?: string | null
+  structure_ok?: boolean | null
+  structure?: StructureCheckSummary[]
+  query_series?: number[]
+  matched_series?: number[]
+}
+
+export interface ExclusionSummary {
+  pool_address: string
+  symbol: string
+  stage: string
+  reason: string
 }
 
 export interface MatchSummary {
@@ -53,7 +84,11 @@ export interface SearchSummary {
   data_sources: string[]
   warnings: string[]
   not_evaluated_budget: number
+  calls_used?: number
+  core_version?: string
+  query?: unknown
   stages: StageSummary[]
+  exclusions_sample?: ExclusionSummary[]
   matches: MatchSummary[]
 }
 
@@ -97,8 +132,36 @@ export interface PoolDetailResponse {
   ohlcv: PoolOhlcv | null
 }
 
+export interface ChatContextMatch {
+  pool_address: string
+  symbol: string
+  name: string
+  dex: string
+}
+
+export interface ChatContext {
+  selected?: ChatContextMatch | null
+  matches?: ChatContextMatch[]
+}
+
 export interface ChatHandlers {
   onStatus?: (event: ProgressEvent) => void
   onAnswer?: (text: string) => void
   onResult?: (summary: SearchSummary | null) => void
+}
+
+export interface BudgetStatus {
+  calls_today: number
+  daily_budget: number
+  reserve_fraction: number
+  rpm_limit: number
+  exhausted_background: boolean
+  exhausted_all: boolean
+}
+
+export interface HealthStatus {
+  status: "ok" | "degraded"
+  universe_as_of: string | null
+  universe_size: number
+  budget: BudgetStatus
 }

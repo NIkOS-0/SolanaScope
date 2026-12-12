@@ -5,7 +5,7 @@ import { formatDateTime, formatInteger, formatMetricValue, formatNumber } from "
 import type { MatchSummary, PoolDetailResponse, PoolTimeframe } from "../types"
 import { PriceChart } from "./PriceChart"
 
-const TIMEFRAME: PoolTimeframe = "1h"
+const TIMEFRAMES: PoolTimeframe[] = ["1m", "5m", "15m", "1h", "4h", "1d"]
 
 interface PoolInspectorProps {
   match: MatchSummary
@@ -14,6 +14,7 @@ interface PoolInspectorProps {
 
 export function PoolInspector({ match, onClose }: PoolInspectorProps) {
   const sectionRef = useRef<HTMLElement>(null)
+  const [timeframe, setTimeframe] = useState<PoolTimeframe>("1h")
   const [detail, setDetail] = useState<PoolDetailResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -25,7 +26,7 @@ export function PoolInspector({ match, onClose }: PoolInspectorProps) {
     setError(null)
     setDetail(null)
 
-    getPoolDetail(match.pool_address, TIMEFRAME, controller.signal)
+    getPoolDetail(match.pool_address, timeframe, controller.signal)
       .then((response) => {
         if (controller.signal.aborted) return
         setDetail(response)
@@ -38,7 +39,7 @@ export function PoolInspector({ match, onClose }: PoolInspectorProps) {
       })
 
     return () => controller.abort()
-  }, [match.pool_address, attempt])
+  }, [match.pool_address, timeframe, attempt])
 
   useEffect(() => {
     sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
@@ -173,16 +174,31 @@ export function PoolInspector({ match, onClose }: PoolInspectorProps) {
 
           <div className="inspector-chart">
             <div className="inspector-chart-head">
-              <h3>Price · {detail.ohlcv?.timeframe ?? TIMEFRAME}</h3>
+              <div className="inspector-chart-title">
+                <h3>Price · {detail.ohlcv?.timeframe ?? timeframe}</h3>
+                <div className="timeframe-tabs" aria-label="Chart timeframe">
+                  {TIMEFRAMES.map((tf) => (
+                    <button
+                      key={tf}
+                      type="button"
+                      className={tf === timeframe ? "tf-tab tf-tab-active" : "tf-tab"}
+                      onClick={() => setTimeframe(tf)}
+                      disabled={loading && tf === timeframe}
+                    >
+                      {tf}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <span className="muted">
-                {detail.ohlcv ? `${detail.ohlcv.ts.length} candles loaded` : "OHLCV unavailable"}
+                {detail.ohlcv ? `${detail.ohlcv.ts.length} candles loaded` : `No OHLCV for ${timeframe}`}
               </span>
             </div>
             {detail.ohlcv ? (
               <PriceChart ohlcv={detail.ohlcv} />
             ) : (
               <div className="inspector-chart-placeholder">
-                <span className="muted">No OHLCV series was returned for this pool.</span>
+                <span className="muted">No OHLCV series was returned for this pool ({timeframe}).</span>
               </div>
             )}
           </div>

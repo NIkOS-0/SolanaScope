@@ -82,6 +82,8 @@ export function ResultsPanel({
         <div className="details-body">
           <p>Universe as of {formatDateTime(summary.universe_as_of)}</p>
           <p>Sources: {summary.data_sources.length > 0 ? summary.data_sources.join(", ") : "—"}</p>
+          {typeof summary.calls_used === "number" && <p>API calls used: {summary.calls_used}</p>}
+          {summary.core_version && <p>sol-core: {summary.core_version}</p>}
           {summary.not_evaluated_budget > 0 && (
             <p>Not evaluated due to budget: {summary.not_evaluated_budget}</p>
           )}
@@ -93,6 +95,26 @@ export function ResultsPanel({
               </li>
             ))}
           </ul>
+          {summary.exclusions_sample && summary.exclusions_sample.length > 0 && (
+            <details className="subdetails">
+              <summary className="muted">Exclusions (sample {summary.exclusions_sample.length})</summary>
+              <ul className="exclusions-list">
+                {summary.exclusions_sample.map((ex, i) => (
+                  <li key={`${ex.pool_address}-${i}`}>
+                    <span className="exclusion-symbol">{ex.symbol || ex.pool_address.slice(0, 8)}</span>
+                    <span className="muted">{ex.stage.replaceAll("_", " ")}</span>
+                    <span className="exclusion-reason">{ex.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {summary.query !== undefined && (
+            <details className="subdetails">
+              <summary className="muted">Executed query (DSL)</summary>
+              <pre className="query-json">{JSON.stringify(summary.query, null, 2)}</pre>
+            </details>
+          )}
         </div>
       </details>
 

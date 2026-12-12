@@ -54,6 +54,24 @@ app.get("/healthz", (_req, res) => {
   })
 })
 
+app.get("/api/health", async (_req, res) => {
+  try {
+    const result = await orchestrator.getHealth()
+    if (result.ok) {
+      res.json(result.data)
+      return
+    }
+    res.status(result.status).json({
+      error: "orchestrator_unavailable",
+      message: "Unable to load orchestrator health.",
+      detail: result.detail,
+    })
+  } catch (error) {
+    console.error("[agents] health request failed:", error)
+    res.status(502).json({ error: "orchestrator_unavailable", message: "Unable to load orchestrator health." })
+  }
+})
+
 app.get("/api/pools/:address", async (req, res) => {
   const address = req.params.address?.trim() ?? ""
   if (!address) {
@@ -104,8 +122,32 @@ app.get("/api/pools/:address", async (req, res) => {
   }
 })
 
+function parseChatContext(value: unknown): { selected?: { pool_address: string; symbol: string; name: string; dex: string }; matches?: Array<{ pool_address: string; symbol: string; name: string; dex: string }> } | undefined {
+  if (typeof value !== "object" || value === null) return undefined
+  const raw = value as Record<string, unknown>
+  const parseMatch = (v: unknown) => {
+    if (typeof v !== "object" || v === null) return undefined
+    const m = v as Record<string, unknown>
+    const pool_address = typeof m.pool_address === "string" ? m.pool_address : ""
+    if (!pool_address) return undefined
+    return {
+      pool_address,
+      symbol: typeof m.symbol === "string" ? m.symbol : "",
+      name: typeof m.name === "string" ? m.name : "",
+      dex: typeof m.dex === "string" ? m.dex : "",
+    }
+  }
+  const selected = parseMatch(raw.selected) ?? undefined
+  const matches = Array.isArray(raw.matches)
+    ? raw.matches.map(parseMatch).filter((m): m is NonNullable<typeof m> => Boolean(m)).slice(0, 8)
+    : undefined
+  if (!selected && (!matches || matches.length === 0)) return undefined
+  return { selected, matches }
+}
+
 app.post("/api/chat", async (req, res) => {
   const message = typeof req.body?.message === "string" ? req.body.message.trim() : ""
+  const context = parseChatContext(req.body?.context)
   if (!message) {
     res.status(400).json({ error: "message_required" })
     return
@@ -129,7 +171,7 @@ app.post("/api/chat", async (req, res) => {
   }
 
   try {
-    const result = await runTurn(message, (event) => send("status", event))
+    const result = await runTurn(message, (event) => send("status", event), context)
     send("answer", { text: result.answer })
     send("result", { summary: result.summary })
     send("done", {})

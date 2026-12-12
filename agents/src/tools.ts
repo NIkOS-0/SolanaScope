@@ -3,7 +3,9 @@ import type { Tool } from "@mozaik-ai/core"
 import { orchestrator } from "./orchestrator"
 
 export interface ConditionSummary {
+  path: string
   metric: string
+  params: Record<string, unknown>
   op: string
   value: number | null
   value2: number | null
@@ -11,12 +13,41 @@ export interface ConditionSummary {
   status: string
   unit: string
   required: boolean
+  weight: number
+  source: string
+  as_of: string | null
+  note: string | null
+}
+
+export interface StructureCheckSummary {
+  name: string
+  value: number
+  threshold: string
+  ok: boolean
 }
 
 export interface PatternSummary {
   index: number
   similarity: number | null
   status: string
+  required: boolean
+  weight: number
+  algorithm: string
+  timeframe: string
+  matched_start_ts: number | null
+  matched_end_ts: number | null
+  note: string | null
+  structure_ok: boolean | null
+  structure: StructureCheckSummary[]
+  query_series: number[]
+  matched_series: number[]
+}
+
+export interface ExclusionSummary {
+  pool_address: string
+  symbol: string
+  stage: string
+  reason: string
 }
 
 export interface MatchSummary {
@@ -39,11 +70,16 @@ export interface SearchSummary {
   data_sources: string[]
   warnings: string[]
   not_evaluated_budget: number
+  calls_used?: number
+  core_version?: string
+  query?: unknown
   stages: Array<{ name: string; count: number }>
+  exclusions_sample: ExclusionSummary[]
   matches: MatchSummary[]
 }
 
 let lastSearch: SearchSummary | null = null
+let searchRanThisTurn = false
 
 export function getLastSearchSummary(): SearchSummary | null {
   return lastSearch
@@ -51,6 +87,14 @@ export function getLastSearchSummary(): SearchSummary | null {
 
 export function resetLastSearchSummary(): void {
   lastSearch = null
+}
+
+export function beginSearchTurn(): void {
+  searchRanThisTurn = false
+}
+
+export function didSearchRunThisTurn(): boolean {
+  return searchRanThisTurn
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -83,6 +127,18 @@ function stringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []
 }
 
+function numberArray(value: unknown): number[] {
+  return Array.isArray(value) ? value.filter((item): item is number => typeof item === "number") : []
+}
+
+function numberOrNull(value: unknown): number | null {
+  return typeof value === "number" ? value : null
+}
+
+function stringOrNull(value: unknown): string | null {
+  return typeof value === "string" ? value : null
+}
+
 function metricRecord(value: unknown): Record<string, number | null> {
   const record = asRecord(value)
   if (!record) return {}
@@ -106,33 +162,14 @@ export function rememberAgentSearchSummary(text: string): void {
       name: String(match.name ?? ""),
       dex: String(match.dex ?? ""),
       status: String(match.status ?? "unknown"),
-      final_score: typeof match.final_score === "number" ? match.final_score : null,
+      final_score: numberOrNull(match.final_score),
       data_coverage: typeof match.data_coverage === "number" ? match.data_coverage : 0,
       key_metrics: metricRecord(match.key_metrics),
       conditions: Array.isArray(match.conditions)
-        ? match.conditions.map((rawCondition) => {
-            const condition = asRecord(rawCondition) ?? {}
-            return {
-              metric: String(condition.metric ?? ""),
-              op: String(condition.op ?? ""),
-              value: typeof condition.value === "number" ? condition.value : null,
-              value2: typeof condition.value2 === "number" ? condition.value2 : null,
-              actual: typeof condition.actual === "number" ? condition.actual : null,
-              status: String(condition.status ?? "unknown"),
-              unit: String(condition.unit ?? ""),
-              required: typeof condition.required === "boolean" ? condition.required : true,
-            }
-          })
+        ? match.conditions.map((rawCondition) => summarizeCondition(asRecord(rawCondition) ?? {}))
         : [],
       patterns: Array.isArray(match.patterns)
-        ? match.patterns.map((rawPattern) => {
-            const pattern = asRecord(rawPattern) ?? {}
-            return {
-              index: typeof pattern.index === "number" ? pattern.index : 0,
-              similarity: typeof pattern.similarity === "number" ? pattern.similarity : null,
-              status: String(pattern.status ?? "unknown"),
-            }
-          })
+        ? match.patterns.map((rawPattern) => summarizePattern(asRecord(rawPattern) ?? {}))
         : [],
     }
   })
@@ -146,46 +183,120 @@ export function rememberAgentSearchSummary(text: string): void {
     warnings: stringArray(payload.warnings),
     not_evaluated_budget:
       typeof payload.not_evaluated_budget === "number" ? payload.not_evaluated_budget : 0,
-    stages: [],
+    calls_used: typeof payload.calls_used === "number" ? payload.calls_used : undefined,
+    core_version: typeof payload.core_version === "string" ? payload.core_version : undefined,
+    query: payload.query,
+    stages: Array.isArray(payload.stages)
+      ? payload.stages.map((s) => {
+          const stage = asRecord(s) ?? {}
+          return { name: String(stage.name ?? ""), count: typeof stage.count === "number" ? stage.count : 0 }
+        })
+      : [],
+    exclusions_sample: Array.isArray(payload.exclusions_sample)
+      ? payload.exclusions_sample.slice(0, 20).map((e) => {
+          const ex = asRecord(e) ?? {}
+          return {
+            pool_address: String(ex.pool_address ?? ""),
+            symbol: String(ex.symbol ?? ""),
+            stage: String(ex.stage ?? ""),
+            reason: String(ex.reason ?? ""),
+          }
+        })
+      : [],
     matches,
+  }
+}
+
+function summarizeCondition(c: any): ConditionSummary {
+  return {
+    path: String(c.path ?? ""),
+    metric: String(c.metric ?? ""),
+    params: asRecord(c.params) ?? {},
+    op: String(c.op ?? ""),
+    value: numberOrNull(c.value),
+    value2: numberOrNull(c.value2),
+    actual: numberOrNull(c.actual),
+    status: String(c.status ?? "unknown"),
+    unit: String(c.unit ?? ""),
+    required: typeof c.required === "boolean" ? c.required : true,
+    weight: typeof c.weight === "number" ? c.weight : 1,
+    source: String(c.source ?? ""),
+    as_of: stringOrNull(c.as_of),
+    note: stringOrNull(c.note),
+  }
+}
+
+function summarizePattern(p: any): PatternSummary {
+  const structure = Array.isArray(p.structure)
+    ? p.structure.map((s: any) => {
+        const check = asRecord(s) ?? {}
+        return {
+          name: String(check.name ?? ""),
+          value: typeof check.value === "number" ? check.value : 0,
+          threshold: String(check.threshold ?? ""),
+          ok: Boolean(check.ok),
+        }
+      })
+    : []
+  return {
+    index: typeof p.index === "number" ? p.index : 0,
+    similarity: numberOrNull(p.similarity),
+    status: String(p.status ?? "unknown"),
+    required: typeof p.required === "boolean" ? p.required : true,
+    weight: typeof p.weight === "number" ? p.weight : 1,
+    algorithm: String(p.algorithm ?? ""),
+    timeframe: String(p.timeframe ?? ""),
+    matched_start_ts: numberOrNull(p.matched_start_ts),
+    matched_end_ts: numberOrNull(p.matched_end_ts),
+    note: stringOrNull(p.note),
+    structure_ok: typeof p.structure_ok === "boolean" ? p.structure_ok : null,
+    structure,
+    query_series: numberArray(p.query_series),
+    matched_series: numberArray(p.matched_series),
   }
 }
 
 function summarize(result: any): SearchSummary {
   const matches: MatchSummary[] = (result.matches ?? []).slice(0, 8).map((m: any) => ({
     pool_address: String(m.pool_address ?? ""),
-    symbol: m.symbol,
-    name: m.name,
-    dex: m.dex,
-    status: m.status,
-    final_score: m.final_score ?? null,
-    data_coverage: m.data_coverage,
-    key_metrics: m.key_metrics ?? {},
-    conditions: (m.conditions ?? []).map((c: any) => ({
-      metric: c.metric,
-      op: c.op,
-      value: c.value ?? null,
-      value2: c.value2 ?? null,
-      actual: c.actual ?? null,
-      status: c.status,
-      unit: c.unit,
-      required: c.required,
-    })),
-    patterns: (m.patterns ?? []).map((p: any) => ({
-      index: p.index,
-      similarity: p.similarity ?? null,
-      status: p.status,
-    })),
+    symbol: String(m.symbol ?? ""),
+    name: String(m.name ?? ""),
+    dex: String(m.dex ?? ""),
+    status: String(m.status ?? "unknown"),
+    final_score: numberOrNull(m.final_score),
+    data_coverage: typeof m.data_coverage === "number" ? m.data_coverage : 0,
+    key_metrics: metricRecord(m.key_metrics),
+    conditions: Array.isArray(m.conditions) ? m.conditions.map(summarizeCondition) : [],
+    patterns: Array.isArray(m.patterns) ? m.patterns.map(summarizePattern) : [],
   }))
 
   return {
-    count: result.matches?.length ?? 0,
-    as_of: result.as_of,
-    universe_as_of: result.universe_as_of,
-    data_sources: result.data_sources ?? [],
-    warnings: result.warnings ?? [],
-    not_evaluated_budget: result.not_evaluated_budget ?? 0,
-    stages: (result.stages ?? []).map((s: any) => ({ name: s.name, count: s.count })),
+    count: Array.isArray(result.matches) ? result.matches.length : 0,
+    as_of: String(result.as_of ?? ""),
+    universe_as_of: String(result.universe_as_of ?? ""),
+    data_sources: stringArray(result.data_sources),
+    warnings: stringArray(result.warnings),
+    not_evaluated_budget: typeof result.not_evaluated_budget === "number" ? result.not_evaluated_budget : 0,
+    calls_used: typeof result.calls_used === "number" ? result.calls_used : undefined,
+    core_version: typeof result.core_version === "string" ? result.core_version : undefined,
+    query: result.query,
+    stages: Array.isArray(result.stages)
+      ? result.stages.map((s: any) => ({
+          name: String(asRecord(s)?.name ?? ""),
+          count: typeof asRecord(s)?.count === "number" ? (asRecord(s)?.count as number) : 0,
+        }))
+      : [],
+    exclusions_sample: Array.isArray(result.exclusions_sample)
+      ? result.exclusions_sample.slice(0, 20).map((e: any) => {
+          const ex = asRecord(e) ?? {}
+          return {
+            pool_address: String(ex.pool_address ?? ""),
+            symbol: String(ex.symbol ?? ""),
+            stage: String(ex.stage ?? ""),
+            reason: String(ex.reason ?? ""),
+          }
+        })
+      : [],
     matches,
   }
 }
@@ -239,6 +350,7 @@ export const dataTools: Tool[] = [
       if (res.ok) {
         const summary = summarize(res.data)
         lastSearch = summary
+        searchRanThisTurn = true
         return summary
       }
       return { error: "search_failed", status: res.status, detail: res.detail }

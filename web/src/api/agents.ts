@@ -1,5 +1,5 @@
 import { mockStreamChat } from "../mocks/mockChat"
-import type { ChatHandlers, SearchSummary } from "../types"
+import type { ChatContext, ChatHandlers, SearchSummary } from "../types"
 
 const baseUrl = (import.meta.env.VITE_AGENTS_URL ?? "http://localhost:8787").replace(/\/+$/, "")
 const useMock = import.meta.env.VITE_MOCK === "true" || import.meta.env.VITE_MOCK === "1"
@@ -17,7 +17,7 @@ interface StreamPayload {
 export async function streamChat(
   message: string,
   handlers: ChatHandlers,
-  signal?: AbortSignal,
+  options?: { signal?: AbortSignal; context?: ChatContext },
 ): Promise<void> {
   if (agentsConfig.useMock) {
     await mockStreamChat(message, handlers)
@@ -29,11 +29,11 @@ export async function streamChat(
     response = await fetch(`${agentsConfig.baseUrl}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message }),
-      signal,
+      body: JSON.stringify({ message, context: options?.context }),
+      signal: options?.signal,
     })
   } catch (cause) {
-    if (signal?.aborted) throw cause
+    if (options?.signal?.aborted) throw cause
     throw new Error(`Cannot reach the agents server at ${agentsConfig.baseUrl}. Is it running?`)
   }
 
