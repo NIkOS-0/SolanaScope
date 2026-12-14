@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { Link, useNavigate } from "react-router"
 
+import { friendlyAuthError } from "../auth/errors"
 import { useAuth } from "../auth/AuthProvider"
 
 export function LoginPage() {
@@ -19,7 +20,7 @@ export function LoginPage() {
       await login(email.trim(), password)
       navigate("/", { replace: true })
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Login failed")
+      setError(friendlyAuthError(cause).message)
     } finally {
       setBusy(false)
     }

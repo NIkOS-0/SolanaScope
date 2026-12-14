@@ -2,23 +2,24 @@ import { useState, type FormEvent } from "react"
 import { Link } from "react-router"
 
 import { authApi } from "../api/auth"
+import { friendlyAuthError, type FriendlyError } from "../auth/errors"
 
 export function RegisterPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<FriendlyError | null>(null)
   const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
     if (password !== confirm) {
-      setError("Passwords do not match")
+      setError({ message: "Passwords do not match" })
       return
     }
     if (password.length < 8) {
-      setError("Password must be at least 8 characters")
+      setError({ message: "Password must be at least 8 characters" })
       return
     }
     setBusy(true)
@@ -27,7 +28,7 @@ export function RegisterPage() {
       await authApi.register(email.trim(), password)
       setDone(true)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Registration failed")
+      setError(friendlyAuthError(cause))
     } finally {
       setBusy(false)
     }
@@ -88,7 +89,17 @@ export function RegisterPage() {
           />
         </label>
 
-        {error && <div className="error-banner" role="alert">{error}</div>}
+        {error && (
+          <div className="error-banner" role="alert">
+            <p>{error.message}</p>
+            {error.action === "login" && (
+              <div className="auth-links">
+                <Link to="/login">Sign in</Link>
+                <Link to="/recover">Reset password</Link>
+              </div>
+            )}
+          </div>
+        )}
 
         <button type="submit" className="primary" disabled={busy}>
           {busy ? "Creating…" : "Create account"}

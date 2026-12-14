@@ -85,7 +85,7 @@ def _upsert_profile(db: Session, user_id: uuid.UUID, email: str | None) -> Profi
 
 
 def _translate_auth_error(exc: AuthError) -> HTTPException:
-    if exc.status == 400 and "already" in exc.message.lower():
+    if exc.status in (400, 422) and "already" in exc.message.lower():
         return HTTPException(status_code=409, detail="email_already_registered")
     if exc.status in (400, 401, 422):
         return HTTPException(status_code=401, detail="invalid_credentials")
@@ -100,8 +100,13 @@ def register(body: RegisterIn, auth: SupabaseAuth = Depends(get_auth)) -> dict:
         result = auth.sign_up(body.email, body.password)
     except AuthError as exc:
         raise _translate_auth_error(exc) from None
+    user = result.get("user") or result
+    # Supabase obfuscates existing confirmed users as a 200 with no identities:
+    # no email is sent in that case, so report the conflict instead of "sent".
+    if isinstance(user, dict) and user.get("identities") == []:
+        raise HTTPException(status_code=409, detail="email_already_registered")
     # With email confirmation enabled Supabase returns a user but no session.
-    return {"status": "confirmation_sent", "user_id": (result.get("user") or result).get("id")}
+    return {"status": "confirmation_sent", "user_id": user.get("id")}
 
 
 @router.post("/login", response_model=UserOut, dependencies=[Depends(limit_auth)])

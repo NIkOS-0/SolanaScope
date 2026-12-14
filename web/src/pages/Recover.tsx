@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 import { Link } from "react-router"
 
 import { authApi } from "../api/auth"
+import { friendlyAuthError } from "../auth/errors"
 
 export function RecoverPage() {
   const [email, setEmail] = useState("")
@@ -17,7 +18,7 @@ export function RecoverPage() {
       await authApi.recover(email.trim())
       setSent(true)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Request failed")
+      setError(friendlyAuthError(cause).message)
     } finally {
       setBusy(false)
     }

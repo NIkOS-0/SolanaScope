@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 
 import { authApi } from "../api/auth"
+import { friendlyAuthError } from "../auth/errors"
 
 function pickAccessToken(params: URLSearchParams): string {
   const direct = params.get("access_token")
@@ -32,7 +33,7 @@ export function ResetPage() {
       await authApi.reset(accessToken, password)
       navigate("/login", { replace: true })
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Reset failed")
+      setError(friendlyAuthError(cause).message)
     } finally {
       setBusy(false)
     }

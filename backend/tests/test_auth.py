@@ -174,3 +174,58 @@ def test_reset_updates_password(client):
 def test_reset_rejects_short_password(client):
     res = client.post("/api/auth/reset", json={"access_token": "recovery-token", "password": "short"})
     assert res.status_code == 422
+
+
+def _override_auth(fake):
+    from lens.routes import auth as auth_routes
+
+    app.dependency_overrides[auth_routes.get_auth] = lambda: fake
+    return lambda: app.dependency_overrides.pop(auth_routes.get_auth, None)
+
+
+def test_register_reports_existing_account(client):
+    class FakeAuth:
+        def sign_up(self, email, password):
+            # Supabase's obfuscated response for an already confirmed user.
+            return {"user": {"id": "existing-id", "identities": []}}
+
+    restore = _override_auth(FakeAuth())
+    try:
+        res = client.post("/api/auth/register", json={"email": "a@example.com", "password": "supersecret"})
+    finally:
+        restore()
+
+    assert res.status_code == 409
+    assert res.json()["detail"] == "email_already_registered"
+
+
+def test_register_maps_already_registered_422(client):
+    from lens.auth.supabase import AuthError
+
+    class FakeAuth:
+        def sign_up(self, email, password):
+            raise AuthError(422, "User already registered")
+
+    restore = _override_auth(FakeAuth())
+    try:
+        res = client.post("/api/auth/register", json={"email": "a@example.com", "password": "supersecret"})
+    finally:
+        restore()
+
+    assert res.status_code == 409
+    assert res.json()["detail"] == "email_already_registered"
+
+
+def test_register_success_sends_confirmation(client):
+    class FakeAuth:
+        def sign_up(self, email, password):
+            return {"user": {"id": "new-id", "identities": [{"provider": "email"}]}}
+
+    restore = _override_auth(FakeAuth())
+    try:
+        res = client.post("/api/auth/register", json={"email": "a@example.com", "password": "supersecret"})
+    finally:
+        restore()
+
+    assert res.status_code == 200
+    assert res.json() == {"status": "confirmation_sent", "user_id": "new-id"}
