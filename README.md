@@ -567,10 +567,6 @@ Caddy data and the OHLCV cache live in named volumes; Postgres data lives in Sup
 
 ---
 
-## Video demo
-
-https://github.com/user-attachments/assets/56ec7101-0ecc-44f8-90f6-078496192206
-
 ## Built during the hackathon
 
 Everything in this repository and in `sol-core` was built from December 1, 2026.
