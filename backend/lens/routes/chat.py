@@ -18,6 +18,7 @@ from ..auth.session import require_user
 from ..db import get_db
 from ..models import ChatSession, Message, Profile, QueryRun
 from ..quota import QuotaExceeded, check_message_quota, record_message
+from ..ratelimit import limit_chat
 from ..settings import get_settings
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -69,7 +70,7 @@ def _get_or_create_chat(db: Session, user: Profile, chat_id: uuid.UUID | None, t
     return chat
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(limit_chat)])
 def chat(
     body: ChatIn,
     user: Profile = Depends(require_user),

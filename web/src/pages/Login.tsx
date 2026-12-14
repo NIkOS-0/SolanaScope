@@ -62,6 +62,10 @@ export function LoginPage() {
           <Link to="/register">Create account</Link>
           <Link to="/recover">Forgot password?</Link>
         </div>
+        <p className="legal-note muted">
+          By signing in you agree to the <Link to="/terms">Terms</Link> and{" "}
+          <Link to="/privacy">Privacy Policy</Link>.
+        </p>
       </form>
     </div>
   )

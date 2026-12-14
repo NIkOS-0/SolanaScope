@@ -1302,3 +1302,25 @@ button.health-pill:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.legal {
+  line-height: 1.6;
+}
+
+.legal p {
+  font-size: 13px;
+}
+
+.legal-note {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.legal-note a {
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+.legal-note a:hover {
+  color: var(--accent);
+}

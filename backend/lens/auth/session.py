@@ -6,8 +6,8 @@ import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
 
-from fastapi import Cookie, Depends, HTTPException
-from sqlalchemy import select
+from fastapi import Depends, HTTPException, Request
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -15,6 +15,11 @@ from ..models import AuthSession, Profile
 from ..settings import get_settings
 
 SESSION_COOKIE = "ss_session"
+
+
+def session_cookie_name() -> str:
+    """Use the __Host- prefix in production (requires Secure, Path=/ and no Domain)."""
+    return f"__Host-{SESSION_COOKIE}" if get_settings().is_prod else SESSION_COOKIE
 
 
 def hash_token(token: str) -> str:
@@ -30,6 +35,12 @@ def create_session(
 ) -> str:
     token = secrets.token_urlsafe(32)
     ttl = get_settings().session_ttl_seconds
+    # Opportunistic retention: drop this user's expired sessions.
+    db.execute(
+        delete(AuthSession).where(
+            AuthSession.user_id == user_id, AuthSession.expires_at < datetime.now(UTC)
+        )
+    )
     db.add(
         AuthSession(
             user_id=user_id,
@@ -62,13 +73,15 @@ def resolve_session(db: Session, token: str) -> Profile | None:
     return db.get(Profile, row.user_id)
 
 
-def require_user(
-    ss_session: str | None = Cookie(default=None, alias=SESSION_COOKIE),
-    db: Session = Depends(get_db),
-) -> Profile:
-    if not ss_session:
+def request_token(request: Request) -> str | None:
+    return request.cookies.get(session_cookie_name()) or request.cookies.get(SESSION_COOKIE)
+
+
+def require_user(request: Request, db: Session = Depends(get_db)) -> Profile:
+    token = request_token(request)
+    if not token:
         raise HTTPException(status_code=401, detail="unauthenticated")
-    user = resolve_session(db, ss_session)
+    user = resolve_session(db, token)
     if user is None:
         raise HTTPException(status_code=401, detail="unauthenticated")
     return user

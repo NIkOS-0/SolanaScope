@@ -9,10 +9,17 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
-from ..auth.session import SESSION_COOKIE, create_session, require_user, revoke_session
+from ..auth.session import (
+    create_session,
+    request_token,
+    require_user,
+    revoke_session,
+    session_cookie_name,
+)
 from ..auth.supabase import AuthError, SupabaseAuth, build_auth
 from ..db import get_db
 from ..models import Profile
+from ..ratelimit import limit_auth
 from ..settings import get_settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -56,7 +63,7 @@ def _client_meta(request: Request) -> tuple[str | None, str | None]:
 def _set_cookie(response: Response, token: str) -> None:
     settings = get_settings()
     response.set_cookie(
-        SESSION_COOKIE,
+        session_cookie_name(),
         token,
         max_age=settings.session_ttl_seconds,
         httponly=True,
@@ -87,7 +94,7 @@ def _translate_auth_error(exc: AuthError) -> HTTPException:
     return HTTPException(status_code=503 if exc.status >= 500 else exc.status, detail=exc.message)
 
 
-@router.post("/register", response_model=dict)
+@router.post("/register", response_model=dict, dependencies=[Depends(limit_auth)])
 def register(body: RegisterIn, auth: SupabaseAuth = Depends(get_auth)) -> dict:
     try:
         result = auth.sign_up(body.email, body.password)
@@ -97,7 +104,7 @@ def register(body: RegisterIn, auth: SupabaseAuth = Depends(get_auth)) -> dict:
     return {"status": "confirmation_sent", "user_id": (result.get("user") or result).get("id")}
 
 
-@router.post("/login", response_model=UserOut)
+@router.post("/login", response_model=UserOut, dependencies=[Depends(limit_auth)])
 def login(
     body: LoginIn,
     request: Request,
@@ -124,7 +131,7 @@ def login(
     return UserOut(id=str(profile.id), display_name=profile.display_name)
 
 
-@router.post("/recover", response_model=dict)
+@router.post("/recover", response_model=dict, dependencies=[Depends(limit_auth)])
 def recover(body: RecoverIn, auth: SupabaseAuth = Depends(get_auth)) -> dict:
     try:
         auth.recover(body.email)
@@ -134,7 +141,7 @@ def recover(body: RecoverIn, auth: SupabaseAuth = Depends(get_auth)) -> dict:
     return {"status": "recovery_sent"}
 
 
-@router.post("/reset", response_model=dict)
+@router.post("/reset", response_model=dict, dependencies=[Depends(limit_auth)])
 def reset(body: ResetIn, auth: SupabaseAuth = Depends(get_auth)) -> dict:
     try:
         auth.update_password(body.access_token, body.password)
@@ -154,8 +161,9 @@ def logout(
     response: Response,
     db: Session = Depends(get_db),
 ) -> dict:
-    token = request.cookies.get(SESSION_COOKIE)
+    token = request_token(request)
     if token:
         revoke_session(db, token)
-    response.delete_cookie(SESSION_COOKIE, path="/")
+    response.delete_cookie(session_cookie_name(), path="/")
+    response.delete_cookie("ss_session", path="/")
     return {"status": "logged_out"}

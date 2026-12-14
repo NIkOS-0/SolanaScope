@@ -40,6 +40,8 @@ class Settings:
     agents_url: str
     user_daily_messages: int
     user_daily_searches: int
+    rate_limit_auth_per_min: int
+    rate_limit_chat_per_min: int
 
     @property
     def is_prod(self) -> bool:
@@ -85,4 +87,6 @@ def get_settings() -> Settings:
         agents_url=(os.environ.get("AGENTS_URL") or "http://localhost:8787").strip().rstrip("/"),
         user_daily_messages=int(os.environ.get("USER_DAILY_MESSAGES") or "200"),
         user_daily_searches=int(os.environ.get("USER_DAILY_SEARCHES") or "50"),
+        rate_limit_auth_per_min=int(os.environ.get("RATE_LIMIT_AUTH_PER_MIN") or "10"),
+        rate_limit_chat_per_min=int(os.environ.get("RATE_LIMIT_CHAT_PER_MIN") or "10"),
     )

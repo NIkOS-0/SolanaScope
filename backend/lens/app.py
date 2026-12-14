@@ -11,6 +11,7 @@ from sol_core.api.deps import build_core_deps
 from sol_core.api.router import build_core_router
 
 from .auth import require_service_token
+from .middleware import OriginCheckMiddleware, RequestContextMiddleware, SecurityHeadersMiddleware
 from .provider import build_provider
 from .routes.auth import router as auth_router
 from .routes.chat import router as chat_router
@@ -20,6 +21,8 @@ from .scheduler import start_scheduler, stop_scheduler
 from .settings import get_settings
 
 log = logging.getLogger("lens.app")
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 settings = get_settings()
 provider = build_provider(settings)
@@ -43,6 +46,10 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="SolanaScope Orchestrator", version="0.1.0", lifespan=lifespan)
+# Last added = outermost. Context middleware wraps everything so every response gets a request id.
+app.add_middleware(OriginCheckMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RequestContextMiddleware)
 if not settings.is_prod and settings.cors_origins:
     # Production is served from a single origin behind the reverse proxy, so CORS is dev-only.
     app.add_middleware(
@@ -51,6 +58,7 @@ if not settings.is_prod and settings.cors_origins:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Chat-Session-Id", "X-Request-Id"],
     )
 app.include_router(auth_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
