@@ -7,14 +7,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sol_core.api.deps import build_core_deps
 from sol_core.api.router import build_core_router
 
 from .auth import require_service_token
+from .deps import get_core_deps
 from .middleware import OriginCheckMiddleware, RequestContextMiddleware, SecurityHeadersMiddleware
-from .provider import build_provider
 from .routes.auth import router as auth_router
 from .routes.chat import router as chat_router
+from .routes.pools import router as pools_router
 from .routes.product import router as product_router
 from .routes.proxy import router as proxy_router
 from .routes.usage import router as usage_router
@@ -26,8 +26,8 @@ log = logging.getLogger("lens.app")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 settings = get_settings()
-provider = build_provider(settings)
-deps = build_core_deps(provider, llm=None)
+deps = get_core_deps()
+provider = deps.provider
 
 
 @asynccontextmanager
@@ -64,6 +64,7 @@ if not settings.is_prod and settings.cors_origins:
 app.include_router(auth_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
 app.include_router(usage_router, prefix="/api")
+app.include_router(pools_router, prefix="/api")
 app.include_router(proxy_router, prefix="/api")
 app.include_router(
     build_core_router(deps),

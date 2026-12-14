@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 
 import type { ChatMessage } from "../types"
+import { MarkdownText } from "./MarkdownText"
 
 const SUGGESTIONS = [
   "Find a quiet token with low volatility and decent liquidity.",
@@ -60,7 +61,7 @@ export function ChatPanel({ messages, busy, status, error, onSend }: ChatPanelPr
         {messages.map((message) => (
           <article key={message.id} className={`message message-${message.role}`}>
             <span className="message-role">{message.role === "user" ? "You" : "SolanaScope"}</span>
-            <p>{message.text}</p>
+            <p>{message.role === "assistant" ? <MarkdownText text={message.text} /> : message.text}</p>
           </article>
         ))}
 

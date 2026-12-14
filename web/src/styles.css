@@ -1324,3 +1324,32 @@ button.health-pill:hover {
 .legal-note a:hover {
   color: var(--accent);
 }
+
+.inline-code {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 12px;
+}
+
+.message p strong {
+  color: var(--text);
+}
+
+.chart-history {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+}
+
+.chart-history .inspector-retry {
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+.chart-history-error {
+  color: var(--danger);
+}
