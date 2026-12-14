@@ -108,8 +108,8 @@ export function ChatPage() {
           </button>
           <div className="account">
             {usage && (
-              <span className="muted" title="Daily free quota">
-                {usage.messages}/{usage.limits.messages} msgs
+              <span className="muted" title="Daily free quota, resets every day at 00:00 UTC">
+                {usage.messages}/{usage.limits.messages} msgs · resets 00:00 UTC
               </span>
             )}
             <span className="muted" title={user?.id}>{user?.display_name ?? "account"}</span>
