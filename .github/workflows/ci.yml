@@ -5,6 +5,18 @@ name: CI
 on:
   push:
 
+# This repository uses the SHA-256 object format. actions/checkout pre-initializes
+# a SHA-1 repository and cannot fetch SHA-256 objects, so we check out manually
+# with a matching object format.
+x-checkout: &checkout
+  name: Checkout (SHA-256 repository)
+  run: |
+    cd "$GITHUB_WORKSPACE"
+    git init --object-format=sha256 .
+    git remote add origin "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
+    git fetch --depth=1 origin "$GITHUB_SHA"
+    git checkout --detach FETCH_HEAD
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -12,7 +24,7 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v5
+      - *checkout
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -26,7 +38,7 @@ jobs:
       run:
         working-directory: agents
     steps:
-      - uses: actions/checkout@v5
+      - *checkout
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -42,7 +54,7 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v5
+      - *checkout
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
