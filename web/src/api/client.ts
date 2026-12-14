@@ -1,4 +1,5 @@
-const baseUrl = (import.meta.env.VITE_API_URL ?? "http://localhost:8000").replace(/\/+$/, "")
+// Empty base = same origin: Caddy proxies /api in production, Vite proxies it in dev.
+const baseUrl = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "")
 
 export const apiConfig = { baseUrl }
 
