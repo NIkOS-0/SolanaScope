@@ -11,7 +11,7 @@ Then you can open any match and inspect the pool with a live candlestick chart.
 > Built for the CoinGecko × Superteam **Long Tail** hackathon — track **Analytics, Data & Media**.
 
 - **Live app:** _TBD_
-- **Demo video (≤ 3 min):** see [Video demo](https://github.com/user-attachmentsassets/80cbf6f0-2d50-41d4-80a8-3ee9599dc18c(#video-demo))
+- **Demo video (≤ 3 min):** see [Video demo](https://github.com/user-attachmentsassets/80cbf6f0-2d50-41d4-80a8-3ee9599dc18c)
 - **Engine:** [`sol-core`](https://github.com/NIkOS-0/sol-core) (MIT), our open-source behavioral search library built during this hackathon
 - **Internal docs:** `docs/superpowers/specs/` (design, main user flow, multiuser service spec)
 
