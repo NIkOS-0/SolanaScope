@@ -2,10 +2,9 @@ import { mockStreamChat } from "../mocks/mockChat"
 import type { ChatContext, ChatHandlers, SearchSummary } from "../types"
 import { apiConfig } from "./client"
 
-const baseUrl = (import.meta.env.VITE_AGENTS_URL ?? "http://localhost:8787").replace(/\/+$/, "")
 const useMock = import.meta.env.VITE_MOCK === "true" || import.meta.env.VITE_MOCK === "1"
 
-export const agentsConfig = { baseUrl, useMock }
+export const agentsConfig = { useMock }
 
 export interface ChatStreamOptions {
   signal?: AbortSignal

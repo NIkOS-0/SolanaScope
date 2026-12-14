@@ -1,6 +1,7 @@
 import { mockPoolDetail } from "../mocks/mockPools"
 import type { PoolDetailResponse, PoolTimeframe } from "../types"
 import { agentsConfig } from "./agents"
+import { apiFetch } from "./client"
 
 export async function getPoolDetail(
   address: string,
@@ -11,23 +12,9 @@ export async function getPoolDetail(
     return mockPoolDetail(address, timeframe)
   }
 
-  let response: Response
-  try {
-    response = await fetch(
-      `${agentsConfig.baseUrl}/api/pools/${encodeURIComponent(address)}?tf=${encodeURIComponent(timeframe)}`,
-      { signal },
-    )
-  } catch (cause) {
-    if (signal?.aborted) throw cause
-    throw new Error(`Cannot reach the agents server at ${agentsConfig.baseUrl}. Is it running?`)
-  }
-
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as { message?: string; error?: string } | null
-    throw new Error(
-      payload?.message ?? payload?.error ?? `Pool request failed with status ${response.status}`,
-    )
-  }
-
-  return (await response.json()) as PoolDetailResponse
+  // Pool details are proxied by the backend; agents is never called from the browser.
+  return apiFetch<PoolDetailResponse>(
+    `/api/pools/${encodeURIComponent(address)}?tf=${encodeURIComponent(timeframe)}`,
+    { signal },
+  )
 }
