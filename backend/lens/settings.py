@@ -37,6 +37,9 @@ class Settings:
     service_token: str
     cors_origins: tuple[str, ...]
     universe_refresh_sec: int
+    agents_url: str
+    user_daily_messages: int
+    user_daily_searches: int
 
     @property
     def is_prod(self) -> bool:
@@ -79,4 +82,7 @@ def get_settings() -> Settings:
         service_token=service_token,
         cors_origins=origins,
         universe_refresh_sec=int(os.environ.get("UNIVERSE_REFRESH_SEC") or "600"),
+        agents_url=(os.environ.get("AGENTS_URL") or "http://localhost:8787").strip().rstrip("/"),
+        user_daily_messages=int(os.environ.get("USER_DAILY_MESSAGES") or "200"),
+        user_daily_searches=int(os.environ.get("USER_DAILY_SEARCHES") or "50"),
     )

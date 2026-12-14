@@ -13,7 +13,9 @@ from sol_core.api.router import build_core_router
 from .auth import require_service_token
 from .provider import build_provider
 from .routes.auth import router as auth_router
+from .routes.chat import router as chat_router
 from .routes.product import router as product_router
+from .routes.usage import router as usage_router
 from .scheduler import start_scheduler, stop_scheduler
 from .settings import get_settings
 
@@ -51,6 +53,8 @@ if not settings.is_prod and settings.cors_origins:
         allow_headers=["*"],
     )
 app.include_router(auth_router, prefix="/api")
+app.include_router(chat_router, prefix="/api")
+app.include_router(usage_router, prefix="/api")
 app.include_router(
     build_core_router(deps),
     prefix="/api/v1",

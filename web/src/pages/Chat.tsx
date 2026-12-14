@@ -8,11 +8,13 @@ import { PoolInspector } from "../components/PoolInspector"
 import { ResultsPanel } from "../components/ResultsPanel"
 import { formatDateTime } from "../format"
 import { useChat } from "../hooks/useChat"
+import { useUsage } from "../hooks/useUsage"
 import type { HealthStatus } from "../types"
 
 export function ChatPage() {
   const { user, logout } = useAuth()
   const { messages, summary, status, error, busy, send } = useChat()
+  const usage = useUsage()
   const [selectedPoolAddress, setSelectedPoolAddress] = useState<string | null>(null)
   const [health, setHealth] = useState<HealthStatus | null>(null)
   const [healthError, setHealthError] = useState<string | null>(null)
@@ -105,6 +107,11 @@ export function ChatPage() {
             {budgetLabel && <span className={budget?.exhausted_all ? "budget-flag bad" : budget?.exhausted_background ? "budget-flag warn" : "muted"}>{budgetLabel}</span>}
           </button>
           <div className="account">
+            {usage && (
+              <span className="muted" title="Daily free quota">
+                {usage.messages}/{usage.limits.messages} msgs
+              </span>
+            )}
             <span className="muted" title={user?.id}>{user?.display_name ?? "account"}</span>
             <button type="button" className="link-button small" onClick={() => void logout()}>
               Sign out
