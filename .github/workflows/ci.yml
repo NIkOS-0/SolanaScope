@@ -1,8 +1,9 @@
 name: CI
 
+# Push-only: PR workflows check out ephemeral merge commits (refs/pull/N/merge)
+# that disappear when the PR is updated, causing "couldn't find remote ref".
 on:
   push:
-  pull_request:
 
 jobs:
   backend:
@@ -11,7 +12,7 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -25,7 +26,7 @@ jobs:
       run:
         working-directory: agents
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -41,7 +42,7 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
