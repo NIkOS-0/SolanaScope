@@ -13,7 +13,7 @@ import {
 } from "@mozaik-ai/core"
 
 import { config } from "./config"
-import { createGeminiClient } from "./gemini-client"
+import { createChatClient } from "./llm-client"
 import { createOrchestrator } from "./orchestrator"
 import { TurnState, createDataTools } from "./tools"
 
@@ -115,6 +115,37 @@ After the tool returns:
 Never fabricate data. Do not dump raw JSON unless asked.`
 
 function buildModel() {
+  if (config.llmProvider === "openrouter") {
+    const endpoint = new OpenAIChatCompletions(undefined, {
+      baseURL: config.openrouterBaseUrl,
+      apiKey: process.env.OPENROUTER_API_KEY,
+    })
+    ;(endpoint as unknown as { _client: unknown })._client = createChatClient()
+    return {
+      endpoint,
+      specification: {
+        name: config.model,
+        provider: "openrouter",
+        supportsReasoningEffort: false,
+        supportedReasoningEfforts: [],
+        supportsStreaming: true,
+        contextWindowSize: 1_048_576,
+        supportedContextItemTypes: [
+          "user_message",
+          "system_message",
+          "developer_message",
+          "reasoning",
+          "function_call",
+          "function_call_output",
+          "model_message",
+        ],
+        maxOutputTokens: 384_000,
+        supportsFunctionCalling: true,
+        supportsStructuredOutput: true,
+      },
+    }
+  }
+
   const base =
     supportedModels.find(
       (model) => model.specification.provider === "google" && model.specification.name === config.model,
@@ -129,10 +160,7 @@ function buildModel() {
     baseURL: config.openaiCompatBaseUrl,
     apiKey: process.env.GEMINI_API_KEY,
   })
-  ;(endpoint as unknown as { _client: unknown })._client = createGeminiClient(
-    config.openaiCompatBaseUrl,
-    process.env.GEMINI_API_KEY,
-  )
+  ;(endpoint as unknown as { _client: unknown })._client = createChatClient()
   return {
     endpoint,
     specification: { ...base.specification, name: config.model },

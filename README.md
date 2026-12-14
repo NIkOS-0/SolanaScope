@@ -41,7 +41,7 @@ SolanaScope is a research tool for on-chain analysts and crypto writers. Type wh
 
 ## Local setup
 
-Three services: backend (orchestrator + sol-core router, `:8000`), agents (Mozaik + Gemini, `:8787`), and web (Vite, `:5173`). Run each block from the repository root in its own terminal. `sol-core` is expected next to this repository.
+Three services: backend (orchestrator + sol-core router, `:8000`), agents (Mozaik + LLM, `:8787`), and web (Vite, `:5173`). Run each block from the repository root in its own terminal. `sol-core` is expected next to this repository.
 
 ```bash
 # 1. backend
@@ -54,7 +54,7 @@ uvicorn lens.app:app --port 8000
 # 2. agents (new terminal)
 cd agents
 npm install
-cp .env.example .env                         # GEMINI_API_KEY, ORCHESTRATOR_URL, SERVICE_TOKEN, MOZAIK_MODEL
+cp .env.example .env                         # LLM keys (OpenRouter by default), ORCHESTRATOR_URL, SERVICE_TOKEN
 npm run dev                                  # http://localhost:8787
 
 # 3. web (new terminal)

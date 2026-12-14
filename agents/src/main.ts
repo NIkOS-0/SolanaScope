@@ -5,6 +5,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import { config } from "./config"
 import { friendlyFailureMessage } from "./errors"
 import { BusyError, runTurn } from "./gateway"
+import { hasLlmKey } from "./llm-client"
 import { createOrchestrator } from "./orchestrator"
 import { Semaphore } from "./semaphore"
 
@@ -64,8 +65,7 @@ function requireUser(req: Request, res: Response, next: NextFunction) {
 app.get("/healthz", (_req, res) => {
   res.json({
     status: "ok",
-    model: config.model,
-    geminiKey: Boolean(process.env.GEMINI_API_KEY),
+    llm: { provider: config.llmProvider, model: config.model, key: hasLlmKey() },
   })
 })
 
@@ -169,10 +169,10 @@ app.post("/api/chat", requireUser, async (req, res) => {
     res.status(400).json({ error: "message_required" })
     return
   }
-  if (!process.env.GEMINI_API_KEY) {
+  if (!hasLlmKey()) {
     res.status(503).json({
-      error: "gemini_key_missing",
-      message: "Set GEMINI_API_KEY in agents/.env to enable inference.",
+      error: "llm_key_missing",
+      message: "Set OPENROUTER_API_KEY (or GEMINI_API_KEY) in agents/.env to enable inference.",
     })
     return
   }
@@ -213,10 +213,10 @@ app.post("/api/chat", requireUser, async (req, res) => {
 
 app.listen(config.port, () => {
   console.log(
-    `[agents] listening on :${config.port} model=${config.model} orchestrator=${config.orchestratorUrl}`,
+    `[agents] listening on :${config.port} llm=${config.llmProvider} model=${config.model} orchestrator=${config.orchestratorUrl}`,
   )
-  if (!process.env.GEMINI_API_KEY) {
-    console.warn("[agents] GEMINI_API_KEY is not set - inference will fail until you add it")
+  if (!hasLlmKey()) {
+    console.warn("[agents] LLM API key is not set - inference will fail until you add it")
   }
   if (!config.serviceToken) {
     console.warn("[agents] SERVICE_TOKEN is not set - /api requests will be rejected")
