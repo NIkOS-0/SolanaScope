@@ -1,4 +1,5 @@
 import { agentsConfig } from "./agents"
+import { apiFetch } from "./client"
 import type { HealthStatus } from "../types"
 
 export async function getHealth(signal?: AbortSignal): Promise<HealthStatus> {
@@ -18,17 +19,6 @@ export async function getHealth(signal?: AbortSignal): Promise<HealthStatus> {
     }
   }
 
-  let response: Response
-  try {
-    response = await fetch(`${agentsConfig.baseUrl}/api/health`, { signal })
-  } catch (cause) {
-    if (signal?.aborted) throw cause
-    throw new Error("Health unavailable")
-  }
-
-  if (!response.ok) {
-    throw new Error(`Health unavailable (${response.status})`)
-  }
-
-  return (await response.json()) as HealthStatus
+  // Health is proxied by the backend; agents is never called from the browser.
+  return apiFetch<HealthStatus>("/api/health", { signal })
 }

@@ -41,7 +41,7 @@ SolanaScope is a research tool for on-chain analysts and crypto writers. Type wh
 
 ## Local setup
 
-Three services: backend (orchestrator + sol-core router, `:8000`), agents (Mozaik + Gemini, `:8787`), and web (Vite, `:5173`). Run each block from the repository root in its own terminal. `sol-core` is expected next to this repository.
+Three services: backend (orchestrator + sol-core router, `:8000`), agents (Mozaik + LLM, `:8787`), and web (Vite, `:5173`). Run each block from the repository root in its own terminal. `sol-core` is expected next to this repository.
 
 ```bash
 # 1. backend
@@ -54,7 +54,7 @@ uvicorn lens.app:app --port 8000
 # 2. agents (new terminal)
 cd agents
 npm install
-cp .env.example .env                         # GEMINI_API_KEY, ORCHESTRATOR_URL, SERVICE_TOKEN, MOZAIK_MODEL
+cp .env.example .env                         # LLM keys (OpenRouter by default), ORCHESTRATOR_URL, SERVICE_TOKEN
 npm run dev                                  # http://localhost:8787
 
 # 3. web (new terminal)
@@ -82,7 +82,20 @@ curl -s "localhost:8787/api/pools/<pool-address>?tf=1h"
 
 Live market data: set `DATA_PROVIDER=coingecko` in `backend/.env` (the CoinGecko key stays server-side) and restart the backend. The default `fixture` provider replays the recorded snapshot in `sol-core/fixtures/` and makes no network calls.
 
-Docker: `docker compose up -d` (see `docker-compose.yml`).
+### Production (Docker)
+
+Multi-user deployment behind Caddy with automatic HTTPS:
+
+```bash
+cp .env.production.example .env     # fill in secrets; never commit it
+docker compose up -d --build        # migrations run on backend start
+```
+
+- `Caddyfile` serves the web app and proxies `/api/*` to the backend (SSE is not buffered).
+- The agents service is internal-only: no published ports, `X-Service-Token` required.
+- Use the Supabase **pooler** connection string for `DATABASE_URL` inside Docker
+  (the direct `db.<ref>.supabase.co` host is IPv6-only).
+- CI: `.github/workflows/ci.yml` (ruff + pytest, agents typecheck/tests, web build).
 
 ## Known issues
 

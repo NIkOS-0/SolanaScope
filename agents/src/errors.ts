@@ -14,13 +14,13 @@ export function friendlyFailureMessage(reason: unknown): string {
   const text = reason instanceof Error ? reason.message : String(reason)
 
   if (status === 401 || status === 403 || AUTH_PATTERN.test(text)) {
-    return "LLM authentication failed. Check GEMINI_API_KEY in agents/.env."
+    return "LLM authentication failed. Check the API key in agents/.env."
   }
   if ((status !== null && status >= 500) || OVERLOAD_PATTERN.test(text)) {
     return "The service is temporarily overloaded. Please try again."
   }
   if (status === 429 || RATE_PATTERN.test(text)) {
-    return "Gemini rate limit or quota reached. Please retry in a moment."
+    return "LLM rate limit or quota reached. Please retry in a moment."
   }
   return "Something went wrong while processing the request. Please try again."
 }

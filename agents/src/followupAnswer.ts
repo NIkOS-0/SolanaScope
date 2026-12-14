@@ -1,6 +1,6 @@
 import { config } from "./config"
-import { createGeminiClient } from "./gemini-client"
 import type { ChatContextMatch } from "./gateway"
+import { createChatClient, hasLlmKey } from "./llm-client"
 import type { ProgressEvent } from "./runtime"
 
 interface PoolPayload {
@@ -65,16 +65,16 @@ export async function answerFollowup(args: {
   const { message, target, pool, poolError, extraTargets, emit } = args
   emit?.({ phase: "data", message: "loading pool details" })
 
-  const apiKey = process.env.GEMINI_API_KEY
-  if (!apiKey) {
+  const apiKeyAvailable = hasLlmKey()
+  if (!apiKeyAvailable) {
     const snap = pool?.snapshot as any
     if (snap) {
       return `No LLM key configured for a narrative answer, but here is the pool data for ${snap.symbol ?? target.symbol} (${snap.name ?? target.name}): price ${snap.price_usd ?? "unknown"} USD, liquidity ${snap.liquidity_usd ?? "unknown"} USD, market cap ${snap.market_cap_usd ?? "unknown"}, FDV ${snap.fdv_usd ?? "unknown"}. Data: CoinGecko`
     }
-    return `Unable to answer follow-up: GEMINI_API_KEY is not set and pool data could not be formatted.`
+    return `Unable to answer follow-up: no LLM API key is set and pool data could not be formatted.`
   }
 
-  const client = createGeminiClient(config.openaiCompatBaseUrl, apiKey)
+  const client = createChatClient()
   const payload = {
     question: message,
     targets: [

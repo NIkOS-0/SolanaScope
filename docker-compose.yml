@@ -1,0 +1,53 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - backend
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    expose:
+      - "80"
+
+  backend:
+    build:
+      context: ./backend
+      args:
+        SOL_CORE_SPEC: ${SOL_CORE_SPEC:-sol-core @ git+https://github.com/NIkOS-0/sol-core@v0.1.0}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      AGENTS_URL: http://agents:8787
+    volumes:
+      - backend_data:/data
+    expose:
+      - "8000"
+    depends_on:
+      - agents
+
+  agents:
+    build: ./agents
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ORCHESTRATOR_URL: http://backend:8000
+      PORT: "8787"
+    expose:
+      - "8787"
+
+volumes:
+  caddy_data:
+  caddy_config:
+  backend_data:

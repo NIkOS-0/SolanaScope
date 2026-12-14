@@ -36,7 +36,8 @@ const OPS: Record<string, string> = {
 }
 
 const WARNING_LABELS: Record<string, string> = {
-  ranking_fallback_liquidity: "Ranking fell back to liquidity because final scores were unavailable.",
+  ranking_fallback_liquidity:
+    "No similarity score for this query (all conditions were hard filters), so results are sorted by liquidity.",
 }
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 })

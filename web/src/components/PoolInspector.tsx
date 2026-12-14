@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react"
 
-import { getPoolDetail } from "../api/pools"
+import { getPoolDetail, getPoolOhlcv } from "../api/pools"
 import { formatDateTime, formatInteger, formatMetricValue, formatNumber } from "../format"
-import type { MatchSummary, PoolDetailResponse, PoolTimeframe } from "../types"
+import { mergeOhlcv } from "../lib/ohlcv"
+import type { MatchSummary, PoolDetailResponse, PoolOhlcv, PoolTimeframe } from "../types"
 import { PriceChart } from "./PriceChart"
 
 const TIMEFRAMES: PoolTimeframe[] = ["1m", "5m", "15m", "1h", "4h", "1d"]
+const PAGE_SIZE = 300
 
 interface PoolInspectorProps {
   match: MatchSummary
@@ -16,7 +18,11 @@ export function PoolInspector({ match, onClose }: PoolInspectorProps) {
   const sectionRef = useRef<HTMLElement>(null)
   const [timeframe, setTimeframe] = useState<PoolTimeframe>("1h")
   const [detail, setDetail] = useState<PoolDetailResponse | null>(null)
+  const [ohlcv, setOhlcv] = useState<PoolOhlcv | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [reachedStart, setReachedStart] = useState(false)
+  const [moreError, setMoreError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 
@@ -25,11 +31,16 @@ export function PoolInspector({ match, onClose }: PoolInspectorProps) {
     setLoading(true)
     setError(null)
     setDetail(null)
+    setOhlcv(null)
+    setReachedStart(false)
+    setMoreError(null)
 
     getPoolDetail(match.pool_address, timeframe, controller.signal)
       .then((response) => {
         if (controller.signal.aborted) return
         setDetail(response)
+        setOhlcv(response.ohlcv)
+        setReachedStart(!response.ohlcv || response.ohlcv.ts.length < PAGE_SIZE)
         setLoading(false)
       })
       .catch((cause) => {
@@ -40,6 +51,21 @@ export function PoolInspector({ match, onClose }: PoolInspectorProps) {
 
     return () => controller.abort()
   }, [match.pool_address, timeframe, attempt])
+
+  const loadOlder = () => {
+    if (!ohlcv || ohlcv.ts.length === 0 || loadingMore) return
+    setLoadingMore(true)
+    setMoreError(null)
+    getPoolOhlcv(match.pool_address, timeframe, ohlcv.ts[0], PAGE_SIZE)
+      .then((page) => {
+        setOhlcv((current) => (current ? mergeOhlcv(page, current) : page))
+        if (page.ts.length < PAGE_SIZE) setReachedStart(true)
+      })
+      .catch((cause) => {
+        setMoreError(cause instanceof Error ? cause.message : "Unable to load older candles.")
+      })
+      .finally(() => setLoadingMore(false))
+  }
 
   useEffect(() => {
     sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
@@ -175,7 +201,7 @@ export function PoolInspector({ match, onClose }: PoolInspectorProps) {
           <div className="inspector-chart">
             <div className="inspector-chart-head">
               <div className="inspector-chart-title">
-                <h3>Price · {detail.ohlcv?.timeframe ?? timeframe}</h3>
+                <h3>Price · {ohlcv?.timeframe ?? timeframe}</h3>
                 <div className="timeframe-tabs" aria-label="Chart timeframe">
                   {TIMEFRAMES.map((tf) => (
                     <button
@@ -191,11 +217,29 @@ export function PoolInspector({ match, onClose }: PoolInspectorProps) {
                 </div>
               </div>
               <span className="muted">
-                {detail.ohlcv ? `${detail.ohlcv.ts.length} candles loaded` : `No OHLCV for ${timeframe}`}
+                {ohlcv ? `${ohlcv.ts.length} candles loaded` : `No OHLCV for ${timeframe}`}
               </span>
             </div>
-            {detail.ohlcv ? (
-              <PriceChart ohlcv={detail.ohlcv} />
+            {ohlcv ? (
+              <>
+                <PriceChart ohlcv={ohlcv} />
+                <div className="chart-history">
+                  <span className="muted">data since {formatDateTime(new Date(ohlcv.ts[0] * 1000).toISOString())}</span>
+                  {reachedStart ? (
+                    <span className="muted">Full history loaded</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="inspector-retry"
+                      onClick={loadOlder}
+                      disabled={loadingMore}
+                    >
+                      {loadingMore ? "Loading…" : "Load older candles"}
+                    </button>
+                  )}
+                  {moreError && <span className="chart-history-error">{moreError}</span>}
+                </div>
+              </>
             ) : (
               <div className="inspector-chart-placeholder">
                 <span className="muted">No OHLCV series was returned for this pool ({timeframe}).</span>

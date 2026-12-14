@@ -1,0 +1,64 @@
+name: CI
+
+# Push-only: PR workflows check out ephemeral merge commits (refs/pull/N/merge)
+# that disappear when the PR is updated, causing "couldn't find remote ref".
+on:
+  push:
+
+# This repository uses the SHA-256 object format. actions/checkout pre-initializes
+# a SHA-1 repository and cannot fetch SHA-256 objects, so we check out manually
+# with a matching object format.
+x-checkout: &checkout
+  name: Checkout (SHA-256 repository)
+  run: |
+    cd "$GITHUB_WORKSPACE"
+    git init --object-format=sha256 .
+    git remote add origin "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
+    git fetch --depth=1 origin "$GITHUB_SHA"
+    git checkout --detach FETCH_HEAD
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - *checkout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "sol-core @ git+https://github.com/NIkOS-0/sol-core@v0.1.0" -e ".[dev]"
+      - run: ruff check .
+      - run: pytest -q
+
+  agents:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agents
+    steps:
+      - *checkout
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: agents/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - *checkout
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build

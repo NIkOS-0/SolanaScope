@@ -16,6 +16,7 @@ export function useChat() {
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [chatSessionId, setChatSessionId] = useState<string | null>(null)
 
   const send = useCallback(
     async (raw: string, context?: ChatContext) => {
@@ -41,7 +42,7 @@ export function useChat() {
               if (result !== null) setSummary(result)
             },
           },
-          { context },
+          { context, chatSessionId, onChatSession: setChatSessionId },
         )
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : String(cause))
@@ -50,8 +51,8 @@ export function useChat() {
         setStatus(null)
       }
     },
-    [busy],
+    [busy, chatSessionId],
   )
 
-  return { messages, summary, status, error, busy, send }
+  return { messages, summary, status, error, busy, send, chatSessionId }
 }

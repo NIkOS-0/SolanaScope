@@ -1,6 +1,7 @@
 import { mockPoolDetail } from "../mocks/mockPools"
-import type { PoolDetailResponse, PoolTimeframe } from "../types"
+import type { PoolDetailResponse, PoolOhlcv, PoolTimeframe } from "../types"
 import { agentsConfig } from "./agents"
+import { apiFetch } from "./client"
 
 export async function getPoolDetail(
   address: string,
@@ -11,23 +12,22 @@ export async function getPoolDetail(
     return mockPoolDetail(address, timeframe)
   }
 
-  let response: Response
-  try {
-    response = await fetch(
-      `${agentsConfig.baseUrl}/api/pools/${encodeURIComponent(address)}?tf=${encodeURIComponent(timeframe)}`,
-      { signal },
-    )
-  } catch (cause) {
-    if (signal?.aborted) throw cause
-    throw new Error(`Cannot reach the agents server at ${agentsConfig.baseUrl}. Is it running?`)
-  }
+  // Pool details are proxied by the backend; agents is never called from the browser.
+  return apiFetch<PoolDetailResponse>(
+    `/api/pools/${encodeURIComponent(address)}?tf=${encodeURIComponent(timeframe)}`,
+    { signal },
+  )
+}
 
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as { message?: string; error?: string } | null
-    throw new Error(
-      payload?.message ?? payload?.error ?? `Pool request failed with status ${response.status}`,
-    )
-  }
-
-  return (await response.json()) as PoolDetailResponse
+export async function getPoolOhlcv(
+  address: string,
+  timeframe: PoolTimeframe,
+  beforeTs: number,
+  limit = 300,
+  signal?: AbortSignal,
+): Promise<PoolOhlcv> {
+  const params = new URLSearchParams({ tf: timeframe, before_ts: String(beforeTs), limit: String(limit) })
+  return apiFetch<PoolOhlcv>(`/api/pools/${encodeURIComponent(address)}/ohlcv?${params.toString()}`, {
+    signal,
+  })
 }

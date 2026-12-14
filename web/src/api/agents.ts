@@ -1,10 +1,17 @@
 import { mockStreamChat } from "../mocks/mockChat"
 import type { ChatContext, ChatHandlers, SearchSummary } from "../types"
+import { apiConfig } from "./client"
 
-const baseUrl = (import.meta.env.VITE_AGENTS_URL ?? "http://localhost:8787").replace(/\/+$/, "")
 const useMock = import.meta.env.VITE_MOCK === "true" || import.meta.env.VITE_MOCK === "1"
 
-export const agentsConfig = { baseUrl, useMock }
+export const agentsConfig = { useMock }
+
+export interface ChatStreamOptions {
+  signal?: AbortSignal
+  context?: ChatContext
+  chatSessionId?: string | null
+  onChatSession?: (id: string) => void
+}
 
 interface StreamPayload {
   phase?: string
@@ -17,7 +24,7 @@ interface StreamPayload {
 export async function streamChat(
   message: string,
   handlers: ChatHandlers,
-  options?: { signal?: AbortSignal; context?: ChatContext },
+  options?: ChatStreamOptions,
 ): Promise<void> {
   if (agentsConfig.useMock) {
     await mockStreamChat(message, handlers)
@@ -26,23 +33,32 @@ export async function streamChat(
 
   let response: Response
   try {
-    response = await fetch(`${agentsConfig.baseUrl}/api/chat`, {
+    // In production the backend proxies the agents and owns auth, history and quotas.
+    response = await fetch(`${apiConfig.baseUrl}/api/chat`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message, context: options?.context }),
+      body: JSON.stringify({
+        message,
+        context: options?.context,
+        chat_session_id: options?.chatSessionId ?? undefined,
+      }),
       signal: options?.signal,
     })
   } catch (cause) {
     if (options?.signal?.aborted) throw cause
-    throw new Error(`Cannot reach the agents server at ${agentsConfig.baseUrl}. Is it running?`)
+    throw new Error(`Cannot reach the server at ${apiConfig.baseUrl}.`)
   }
 
   if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as { message?: string; error?: string } | null
-    throw new Error(payload?.message ?? payload?.error ?? `Request failed with status ${response.status}`)
+    const payload = (await response.json().catch(() => null)) as { detail?: string; message?: string; error?: string } | null
+    throw new Error(payload?.detail ?? payload?.message ?? payload?.error ?? `Request failed with status ${response.status}`)
   }
 
-  if (!response.body) throw new Error("The agents server did not return a stream.")
+  const chatId = response.headers.get("X-Chat-Session-Id")
+  if (chatId) options?.onChatSession?.(chatId)
+
+  if (!response.body) throw new Error("The server did not return a stream.")
 
   await readSse(response.body, handlers)
 }
