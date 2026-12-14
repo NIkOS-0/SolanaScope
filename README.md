@@ -82,7 +82,20 @@ curl -s "localhost:8787/api/pools/<pool-address>?tf=1h"
 
 Live market data: set `DATA_PROVIDER=coingecko` in `backend/.env` (the CoinGecko key stays server-side) and restart the backend. The default `fixture` provider replays the recorded snapshot in `sol-core/fixtures/` and makes no network calls.
 
-Docker: `docker compose up -d` (see `docker-compose.yml`).
+### Production (Docker)
+
+Multi-user deployment behind Caddy with automatic HTTPS:
+
+```bash
+cp .env.production.example .env     # fill in secrets; never commit it
+docker compose up -d --build        # migrations run on backend start
+```
+
+- `Caddyfile` serves the web app and proxies `/api/*` to the backend (SSE is not buffered).
+- The agents service is internal-only: no published ports, `X-Service-Token` required.
+- Use the Supabase **pooler** connection string for `DATABASE_URL` inside Docker
+  (the direct `db.<ref>.supabase.co` host is IPv6-only).
+- CI: `.github/workflows/ci.yml` (ruff + pytest, agents typecheck/tests, web build).
 
 ## Known issues
 
