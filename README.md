@@ -11,7 +11,11 @@ SolanaScope is a research tool for on-chain analysts and crypto writers. Type wh
 <<<<<<< Updated upstream
 <<<<<<< Updated upstream
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 - **Engine:** [`sol-core`](https://github.com/NIkOS-0/sol-core/tree/v0.1.1) (MIT), our open-source behavioral search library built during this hackathon
+=======
+- **Engine:** [`sol-core`](https://github.com/NIkOS-0/sol-core) (MIT), our open-source behavioral search library built during this hackathon
+>>>>>>> Stashed changes
 =======
 - **Engine:** [`sol-core`](https://github.com/NIkOS-0/sol-core) (MIT), our open-source behavioral search library built during this hackathon
 >>>>>>> Stashed changes
@@ -65,6 +69,9 @@ pip install -e ../../sol-core -e ".[dev]"   # or: pip install "sol-core @ git+ht
 pip install -e ../../sol-core -e ".[dev]"   # or: pip install "sol-core @ git+https://github.com/NIkOS-0/sol-core@v0.1.0"
 <<<<<<< Updated upstream
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
+>>>>>>> Stashed changes
+=======
 >>>>>>> Stashed changes
 =======
 >>>>>>> Stashed changes
