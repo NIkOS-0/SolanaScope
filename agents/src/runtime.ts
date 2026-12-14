@@ -58,11 +58,17 @@ When building a Query:
    - version "1.0", network "solana".
    - mode: "analytics" (filters only), "pattern" (patterns only) or "hybrid" (both).
    - filters: {kind:"group", op:"AND"|"OR"|"NOT", items:[Condition|group]}.
-   - Condition: {kind:"condition", metric, op, value?, value2?, params:{}, required:true, weight:1}.
+   - Condition: {kind:"condition", metric, op, value?, value2?, params:{}, required:true|false, weight:1-3}.
+     Hard filter (required:true) only for explicit numeric limits the user states ("liquidity above $50k",
+     "older than 12 months", "volume/market cap under 1"). Preferences ("without spikes", "stable",
+     "calm", "prefer the most liquid") -> required:false with weight 2, or 3 when the user says it matters most.
    - Ops: gt, gte, lt, lte, between (needs value and value2), crosses_above, crosses_below, increasing, decreasing.
    - Put window/timeframe/period inside params, e.g. {"window":"h24"}, {"tf":"15m"}, {"period":14}.
    - missing_data_policy: "exclude" unless the user explicitly asks to include unknown values.
-   - limit: 10. ranking: {"by":"final_score","order":"desc"}.
+   - limit: 10. If at least one condition is soft or there is a pattern:
+     ranking: {"by":"final_score","order":"desc"}.
+     If every condition is a hard filter: rank by the metric the user cares about most,
+     e.g. {"by":"liquidity_usd","order":"desc"}, so the engine does not fall back.
    - market_cap_usd and fdv_usd are different; never substitute one for the other and never use 0 for unknown.
 3. Call execute_search with {"query": <Query>}.
 4. If it returns an error (e.g. HTTP 422 validation), read it, fix the Query, retry at most 2 times.
