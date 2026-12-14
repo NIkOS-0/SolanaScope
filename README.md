@@ -507,6 +507,37 @@ Before going live:
 Updates: `git pull && docker compose up -d --build`. Logs: `docker compose logs -f backend agents`.
 Caddy data and the OHLCV cache live in named volumes; Postgres data lives in Supabase.
 
+### Deploying behind a shared edge proxy
+
+If the host already runs a reverse proxy on ports 80/443 (for other projects), use the edge override
+instead of the bundled Caddy:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.edge.yml up -d
+```
+
+- `caddy` is disabled (it only runs with `--profile standalone`).
+- `web` is published on `127.0.0.1:18090` and `backend` on `127.0.0.1:18091`
+  (`WEB_HOST_PORT` / `BACKEND_HOST_PORT` override them).
+- Add a site to the existing proxy, e.g. for Caddy:
+
+  ```
+  solana-scope.example.sslip.io {
+      handle /api/* {
+          reverse_proxy 127.0.0.1:18091
+          # flush_interval -1 keeps the chat SSE stream unbuffered
+      }
+      handle {
+          reverse_proxy 127.0.0.1:18090
+      }
+  }
+  ```
+
+- `agents` stays internal to the Compose network.
+- Prebuilt images can be shipped instead of building on the server:
+  `docker save solanascope-backend solanascope-agents solanascope-web | gzip | ssh host 'gunzip | docker load'`,
+  then `docker compose ... up -d --no-build` (set `COMPOSE_PROJECT_NAME=solanascope` so image names match).
+
 ---
 
 ## Known issues

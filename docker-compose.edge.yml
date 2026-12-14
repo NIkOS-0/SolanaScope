@@ -1,0 +1,25 @@
+# Overrides for servers where another reverse proxy already owns ports 80/443.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.edge.yml up -d
+#
+# - caddy is disabled (only runs with --profile standalone)
+# - web and backend are published on localhost ports for the shared edge proxy:
+#     <domain> {
+#         handle /api/* {
+#             reverse_proxy 127.0.0.1:18091
+#             flush_interval -1
+#         }
+#         handle {
+#             reverse_proxy 127.0.0.1:18090
+#         }
+#     }
+services:
+  caddy:
+    profiles: ["standalone"]
+
+  web:
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-18090}:80"
+
+  backend:
+    ports:
+      - "127.0.0.1:${BACKEND_HOST_PORT:-18091}:8000"
