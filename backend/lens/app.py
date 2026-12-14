@@ -12,6 +12,7 @@ from sol_core.api.router import build_core_router
 
 from .auth import require_service_token
 from .provider import build_provider
+from .routes.auth import router as auth_router
 from .routes.product import router as product_router
 from .scheduler import start_scheduler, stop_scheduler
 from .settings import get_settings
@@ -40,12 +41,16 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="SolanaScope Orchestrator", version="0.1.0", lifespan=lifespan)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=list(settings.cors_origins),
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+if not settings.is_prod and settings.cors_origins:
+    # Production is served from a single origin behind the reverse proxy, so CORS is dev-only.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.cors_origins),
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+app.include_router(auth_router, prefix="/api")
 app.include_router(
     build_core_router(deps),
     prefix="/api/v1",
