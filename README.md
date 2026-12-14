@@ -86,7 +86,6 @@ Docker: `docker compose up -d` (see `docker-compose.yml`).
 
 ## Known issues
 
-- **`max_drawdown_pct` sign.** The metric is a negative percentage (e.g. `-83` means an 83% drawdown). Conditions are plain numeric comparisons, so `{"metric":"max_drawdown_pct","op":"lt","value":25}` incorrectly passes a token with an `-83%` drawdown. Until the core semantics change, use `{"metric":"max_drawdown_pct","op":"gt","value":-25}` for "drawdown no worse than 25%". Fix pending in `sol-core`.
 - **Fixture mode is a snapshot, not live data.** The default provider replays the CoinGecko snapshot in `sol-core/fixtures/` (`recorded_at` in `fixtures/meta.json`). `as_of` in a result is the query time; `universe_as_of` is the market snapshot time. Attribution still says "Data: CoinGecko" because the fixtures are recorded CoinGecko responses. Set `DATA_PROVIDER=coingecko` for live data.
 - **Liquidity fallback.** With no soft conditions, `final_score` is `null`; the engine falls back to liquidity and adds `ranking_fallback_liquidity` to `warnings`.
 - **Market cap may be unknown.** `market_cap_usd` is `null` for unverified tokens; FDV is shown separately and is never substituted for market cap.
