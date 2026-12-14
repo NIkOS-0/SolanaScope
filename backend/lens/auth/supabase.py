@@ -59,6 +59,9 @@ class SupabaseAuth:
     def recover(self, email: str) -> dict:
         return self._request("POST", "/recover", json={"email": email})
 
+    def update_password(self, access_token: str, password: str) -> dict:
+        return self._request("PUT", "/user", json={"password": password}, access_token=access_token)
+
 
 def build_auth(client: httpx.Client | None = None) -> SupabaseAuth | None:
     settings = get_settings()

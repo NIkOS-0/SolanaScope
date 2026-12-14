@@ -32,6 +32,11 @@ class RecoverIn(BaseModel):
     email: EmailStr
 
 
+class ResetIn(BaseModel):
+    access_token: str = Field(min_length=8)
+    password: str = Field(min_length=8, max_length=128)
+
+
 class UserOut(BaseModel):
     id: str
     display_name: str | None = None
@@ -127,6 +132,15 @@ def recover(body: RecoverIn, auth: SupabaseAuth = Depends(get_auth)) -> dict:
         raise _translate_auth_error(exc) from None
     # Always report success so the endpoint does not reveal which emails exist.
     return {"status": "recovery_sent"}
+
+
+@router.post("/reset", response_model=dict)
+def reset(body: ResetIn, auth: SupabaseAuth = Depends(get_auth)) -> dict:
+    try:
+        auth.update_password(body.access_token, body.password)
+    except AuthError as exc:
+        raise _translate_auth_error(exc) from None
+    return {"status": "password_updated"}
 
 
 @router.get("/me", response_model=UserOut)

@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from "react"
 
-import { agentsConfig } from "./api/agents"
-import { getHealth } from "./api/health"
-import { ChatPanel } from "./components/ChatPanel"
-import { PoolInspector } from "./components/PoolInspector"
-import { ResultsPanel } from "./components/ResultsPanel"
-import { formatDateTime } from "./format"
-import { useChat } from "./hooks/useChat"
-import type { HealthStatus } from "./types"
+import { agentsConfig } from "../api/agents"
+import { getHealth } from "../api/health"
+import { useAuth } from "../auth/AuthProvider"
+import { ChatPanel } from "../components/ChatPanel"
+import { PoolInspector } from "../components/PoolInspector"
+import { ResultsPanel } from "../components/ResultsPanel"
+import { formatDateTime } from "../format"
+import { useChat } from "../hooks/useChat"
+import type { HealthStatus } from "../types"
 
-export function App() {
+export function ChatPage() {
+  const { user, logout } = useAuth()
   const { messages, summary, status, error, busy, send } = useChat()
   const [selectedPoolAddress, setSelectedPoolAddress] = useState<string | null>(null)
   const [health, setHealth] = useState<HealthStatus | null>(null)
@@ -102,6 +104,12 @@ export function App() {
             {health?.universe_as_of && <span className="muted">as of {formatDateTime(health.universe_as_of)}</span>}
             {budgetLabel && <span className={budget?.exhausted_all ? "budget-flag bad" : budget?.exhausted_background ? "budget-flag warn" : "muted"}>{budgetLabel}</span>}
           </button>
+          <div className="account">
+            <span className="muted" title={user?.id}>{user?.display_name ?? "account"}</span>
+            <button type="button" className="link-button small" onClick={() => void logout()}>
+              Sign out
+            </button>
+          </div>
         </div>
       </header>
 

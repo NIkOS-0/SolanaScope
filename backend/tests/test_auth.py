@@ -146,3 +146,31 @@ def test_login_sets_session_cookie(client, db_session):
     assert res.status_code == 200
     assert SESSION_COOKIE in res.cookies
     assert db_session.get(Profile, user_id) is not None
+
+
+def test_reset_updates_password(client):
+    from lens.routes import auth as auth_routes
+
+    seen = {}
+
+    class FakeAuth:
+        def update_password(self, access_token, password):
+            seen["token"] = access_token
+            seen["password"] = password
+            return {}
+
+    app.dependency_overrides[auth_routes.get_auth] = lambda: FakeAuth()
+    try:
+        res = client.post(
+            "/api/auth/reset", json={"access_token": "recovery-token", "password": "newpassword1"}
+        )
+    finally:
+        app.dependency_overrides.pop(auth_routes.get_auth, None)
+
+    assert res.status_code == 200
+    assert seen == {"token": "recovery-token", "password": "newpassword1"}
+
+
+def test_reset_rejects_short_password(client):
+    res = client.post("/api/auth/reset", json={"access_token": "recovery-token", "password": "short"})
+    assert res.status_code == 422
