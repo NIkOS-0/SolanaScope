@@ -14,7 +14,8 @@ import {
 
 import { config } from "./config"
 import { createGeminiClient } from "./gemini-client"
-import { dataTools, rememberAgentSearchSummary } from "./tools"
+import { createOrchestrator } from "./orchestrator"
+import { TurnState, createDataTools } from "./tools"
 
 export interface ProgressEvent {
   phase: string
@@ -27,13 +28,15 @@ export class AppState extends RuntimeState {
   emit?: (event: ProgressEvent) => void
 }
 
-export const { initializeRuntime, resolveRuntime, join, sendMessage, runLoop } = defineRuntime<AppState>()
-
-let agent1Ref: Agent | undefined
-let agent2Ref: Agent | undefined
-let userRef: { getId(): string } | undefined
-let delegateImpl: (description: string) => Promise<string> = async () =>
-  JSON.stringify({ error: "data_agent_not_ready" })
+export interface AgentSession {
+  send(message: string): void
+  runTurn(
+    message: string,
+    emit: (event: ProgressEvent) => void,
+    timeoutMs?: number,
+  ): Promise<{ answer: string; turn: TurnState }>
+  dispose(): void
+}
 
 const DATA_AGENT_INSTRUCTION = `You are the data agent for SolanaScope. You receive a request from another assistant and must answer it using the sol-core tools.
 
@@ -105,169 +108,7 @@ After the tool returns:
 
 Never fabricate data. Do not dump raw JSON unless asked.`
 
-function inferenceInputFor(agent: Agent): InferenceInput {
-  return {
-    model: config.model,
-    context: agent.getMemory().getContext(),
-    tools: agent.getTools(),
-  }
-}
-
-class UserMessageToAgent1 extends SituationSpecification {
-  isSatisfiedBy({ event }: SituationContext): boolean {
-    return event.type === "message.sent" && event.producerId === userRef?.getId()
-  }
-}
-
-class Agent1MessageToAgent2 extends SituationSpecification {
-  isSatisfiedBy({ event }: SituationContext): boolean {
-    return event.type === "message.sent" && event.producerId === agent1Ref?.getId()
-  }
-}
-
-class ObservedEvents extends SituationSpecification {
-  isSatisfiedBy({ event }: SituationContext): boolean {
-    const fromAgent =
-      event.producerId === agent1Ref?.getId() || event.producerId === agent2Ref?.getId()
-    return fromAgent && (event.type === "model.answer" || event.type === "function_call.started")
-  }
-}
-
-function delegateToDataAgent(description: string): Promise<string> {
-  const state = resolveRuntime().state
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      if (state.pendingRequest?.timer === timer) {
-        state.pendingRequest = undefined
-      }
-      resolve(JSON.stringify({ error: "data_agent_timeout" }))
-    }, 75_000)
-    state.pendingRequest = {
-      resolve: (text: string) => {
-        clearTimeout(timer)
-        resolve(text)
-      },
-      timer,
-    }
-    if (agent1Ref) sendMessage(description, agent1Ref.getId())
-    else resolve(JSON.stringify({ error: "data_agent_not_ready" }))
-  })
-}
-
-const findMatchingTokens: Tool = {
-  type: "function",
-  name: "find_matching_tokens",
-  description:
-    "Send a request to the SolanaScope data agent. Use for new token searches/filters, or for follow-up details about a specific token from current context. The data agent will use execute_search for searches and get_pool for follow-ups.",
-  strict: false,
-  parameters: {
-    type: "object",
-    properties: {
-      description: {
-        type: "string",
-        description: "Self-contained English request. For follow-ups include the token symbol/name and pool_address from context and say it is a follow-up (no new search).",
-      },
-    },
-    required: ["description"],
-    additionalProperties: false,
-  },
-  invoke: async (args: { description: string }) => {
-    const text = await delegateImpl(args.description)
-    rememberAgentSearchSummary(text)
-    return text
-  },
-}
-
-const agent2 = createAgent({
-  name: "DataAgent",
-  capabilities: ["inference", "tools", "sol-core"],
-  instruction: DATA_AGENT_INSTRUCTION,
-  tools: dataTools,
-  handlers: [
-    {
-      specification: new Agent1MessageToAgent2(),
-      processor: {
-        apply({ event, participant }) {
-          if (!(participant instanceof Agent)) return
-          const { message } = event.payload as { message: string }
-          runLoop(participant.getId(), message, inferenceInputFor(participant))
-        },
-      },
-    },
-  ],
-})
-
-const agent1 = createAgent({
-  name: "SolanaScope",
-  capabilities: ["inference", "tools"],
-  instruction: USER_AGENT_INSTRUCTION,
-  tools: [findMatchingTokens],
-  handlers: [
-    {
-      specification: new UserMessageToAgent1(),
-      processor: {
-        apply({ event, participant }) {
-          if (!(participant instanceof Agent)) return
-          const { message } = event.payload as { message: string }
-          runLoop(participant.getId(), message, inferenceInputFor(participant))
-        },
-      },
-    },
-  ],
-})
-
-agent1Ref = agent1
-agent2Ref = agent2
-delegateImpl = delegateToDataAgent
-
-const user = createHuman({ name: "User", capabilities: [], handlers: [] })
-userRef = user
-
-const observer = createHuman({
-  name: "Observer",
-  capabilities: [],
-  handlers: [
-    {
-      specification: new ObservedEvents(),
-      processor: {
-        apply({ event }) {
-          const state = resolveRuntime().state
-          const fromDataAgent = event.producerId === agent2Ref?.getId()
-
-          if (event.type === "function_call.started") {
-            const { call } = event.payload as { call: { name: string } }
-            state.emit?.({
-              phase: "tool",
-              message: `${fromDataAgent ? "data agent" : "assistant"}: ${call.name}`,
-            })
-            return
-          }
-
-          const { answer } = event.payload as { answer: { content: { text: string } } }
-          const text = answer.content.text
-
-          if (fromDataAgent) {
-            state.emit?.({ phase: "data", message: "data ready" })
-            const pending = state.pendingRequest
-            if (pending) {
-              state.pendingRequest = undefined
-              pending.resolve(text)
-            }
-            return
-          }
-
-          const pending = state.pendingAnswer
-          if (pending) {
-            state.pendingAnswer = undefined
-            pending.resolve(text)
-          }
-        },
-      },
-    },
-  ],
-})
-
-function buildModel(): (typeof supportedModels)[number] {
+function buildModel() {
   const base =
     supportedModels.find(
       (model) => model.specification.provider === "google" && model.specification.name === config.model,
@@ -292,13 +133,208 @@ function buildModel(): (typeof supportedModels)[number] {
   }
 }
 
-const model = buildModel()
+/**
+ * Build an isolated agent runtime for a single chat request.
+ *
+ * Mozaik's defineRuntime() is a process-wide singleton ("Runtime already
+ * initialized"), so each concurrent session gets its own runtime instance
+ * created from a fresh defineRuntime() call.
+ */
+export function createSession(): AgentSession {
+  const { initializeRuntime, join, sendMessage, runLoop } = defineRuntime<AppState>()
+  const state = new AppState()
+  const orchestrator = createOrchestrator()
+  const turn = new TurnState()
+  const dataTools: Tool[] = createDataTools(orchestrator, turn)
 
-initializeRuntime({ state: new AppState(), inferenceRunnerConfig: { supportedModels: [model] } })
+  let agent1Ref: Agent | undefined
+  let agent2Ref: Agent | undefined
+  let userRef: { getId(): string } | undefined
 
-join(user)
-join(agent1)
-join(agent2)
-join(observer)
+  const inferenceInputFor = (agent: Agent): InferenceInput => ({
+    model: config.model,
+    context: agent.getMemory().getContext(),
+    tools: agent.getTools(),
+  })
 
-export { user, agent1, agent2, observer }
+  class UserMessageToAgent1 extends SituationSpecification {
+    isSatisfiedBy({ event }: SituationContext): boolean {
+      return event.type === "message.sent" && event.producerId === userRef?.getId()
+    }
+  }
+
+  class Agent1MessageToAgent2 extends SituationSpecification {
+    isSatisfiedBy({ event }: SituationContext): boolean {
+      return event.type === "message.sent" && event.producerId === agent1Ref?.getId()
+    }
+  }
+
+  class ObservedEvents extends SituationSpecification {
+    isSatisfiedBy({ event }: SituationContext): boolean {
+      const fromAgent =
+        event.producerId === agent1Ref?.getId() || event.producerId === agent2Ref?.getId()
+      return fromAgent && (event.type === "model.answer" || event.type === "function_call.started")
+    }
+  }
+
+  const delegateToDataAgent = (description: string): Promise<string> =>
+    new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        if (state.pendingRequest?.timer === timer) {
+          state.pendingRequest = undefined
+        }
+        resolve(JSON.stringify({ error: "data_agent_timeout" }))
+      }, 75_000)
+      state.pendingRequest = {
+        resolve: (text: string) => {
+          clearTimeout(timer)
+          resolve(text)
+        },
+        timer,
+      }
+      if (agent1Ref) sendMessage(description, agent1Ref.getId())
+      else resolve(JSON.stringify({ error: "data_agent_not_ready" }))
+    })
+
+  const findMatchingTokens: Tool = {
+    type: "function",
+    name: "find_matching_tokens",
+    description:
+      "Send a request to the SolanaScope data agent. Use for new token searches/filters, or for follow-up details about a specific token from current context. The data agent will use execute_search for searches and get_pool for follow-ups.",
+    strict: false,
+    parameters: {
+      type: "object",
+      properties: {
+        description: {
+          type: "string",
+          description: "Self-contained English request. For follow-ups include the token symbol/name and pool_address from context and say it is a follow-up (no new search).",
+        },
+      },
+      required: ["description"],
+      additionalProperties: false,
+    },
+    invoke: async (args: { description: string }) => {
+      const text = await delegateToDataAgent(args.description)
+      turn.rememberAgentSearchSummary(text)
+      return text
+    },
+  }
+
+  const agent2 = createAgent({
+    name: "DataAgent",
+    capabilities: ["inference", "tools", "sol-core"],
+    instruction: DATA_AGENT_INSTRUCTION,
+    tools: dataTools,
+    handlers: [
+      {
+        specification: new Agent1MessageToAgent2(),
+        processor: {
+          apply({ event, participant }) {
+            if (!(participant instanceof Agent)) return
+            const { message } = event.payload as { message: string }
+            runLoop(participant.getId(), message, inferenceInputFor(participant))
+          },
+        },
+      },
+    ],
+  })
+
+  const agent1 = createAgent({
+    name: "SolanaScope",
+    capabilities: ["inference", "tools"],
+    instruction: USER_AGENT_INSTRUCTION,
+    tools: [findMatchingTokens],
+    handlers: [
+      {
+        specification: new UserMessageToAgent1(),
+        processor: {
+          apply({ event, participant }) {
+            if (!(participant instanceof Agent)) return
+            const { message } = event.payload as { message: string }
+            runLoop(participant.getId(), message, inferenceInputFor(participant))
+          },
+        },
+      },
+    ],
+  })
+
+  agent1Ref = agent1
+  agent2Ref = agent2
+
+  const user = createHuman({ name: "User", capabilities: [], handlers: [] })
+  userRef = user
+
+  const observer = createHuman({
+    name: "Observer",
+    capabilities: [],
+    handlers: [
+      {
+        specification: new ObservedEvents(),
+        processor: {
+          apply({ event }) {
+            const fromDataAgent = event.producerId === agent2Ref?.getId()
+
+            if (event.type === "function_call.started") {
+              const { call } = event.payload as { call: { name: string } }
+              state.emit?.({
+                phase: "tool",
+                message: `${fromDataAgent ? "data agent" : "assistant"}: ${call.name}`,
+              })
+              return
+            }
+
+            const { answer } = event.payload as { answer: { content: { text: string } } }
+            const text = answer.content.text
+
+            if (fromDataAgent) {
+              state.emit?.({ phase: "data", message: "data ready" })
+              const pending = state.pendingRequest
+              if (pending) {
+                state.pendingRequest = undefined
+                pending.resolve(text)
+              }
+              return
+            }
+
+            const pending = state.pendingAnswer
+            if (pending) {
+              state.pendingAnswer = undefined
+              pending.resolve(text)
+            }
+          },
+        },
+      },
+    ],
+  })
+
+  initializeRuntime({ state, inferenceRunnerConfig: { supportedModels: [buildModel()] } })
+  join(user)
+  join(agent1)
+  join(agent2)
+  join(observer)
+
+  return {
+    send: (message: string) => sendMessage(message, user.getId()),
+    runTurn: (message, emit, timeoutMs = 150_000) =>
+      new Promise((resolve, reject) => {
+        turn.begin()
+        state.emit = emit
+        const timer = setTimeout(() => {
+          state.pendingAnswer = undefined
+          reject(new Error("turn_timeout"))
+        }, timeoutMs)
+        state.pendingAnswer = {
+          resolve: (text: string) => {
+            clearTimeout(timer)
+            resolve({ answer: text, turn })
+          },
+        }
+        sendMessage(message, user.getId())
+      }),
+    dispose: () => {
+      state.pendingAnswer = undefined
+      state.pendingRequest = undefined
+      state.emit = undefined
+    },
+  }
+}

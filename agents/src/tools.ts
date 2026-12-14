@@ -1,6 +1,6 @@
 import type { Tool } from "@mozaik-ai/core"
 
-import { orchestrator } from "./orchestrator"
+import type { OrchestratorClient } from "./orchestrator"
 
 export interface ConditionSummary {
   path: string
@@ -78,23 +78,83 @@ export interface SearchSummary {
   matches: MatchSummary[]
 }
 
-let lastSearch: SearchSummary | null = null
-let searchRanThisTurn = false
-
-export function getLastSearchSummary(): SearchSummary | null {
-  return lastSearch
-}
-
-export function resetLastSearchSummary(): void {
-  lastSearch = null
-}
-
-export function beginSearchTurn(): void {
+/**
+ * Per-turn mutable state. One instance per chat request so concurrent users
+ * never share the last search or the "search ran" flag.
+ */
+export class TurnState {
+  lastSearch: SearchSummary | null = null
   searchRanThisTurn = false
-}
 
-export function didSearchRunThisTurn(): boolean {
-  return searchRanThisTurn
+  begin(): void {
+    this.searchRanThisTurn = false
+  }
+
+  getLastSearch(): SearchSummary | null {
+    return this.lastSearch
+  }
+
+  didSearchRun(): boolean {
+    return this.searchRanThisTurn
+  }
+
+  rememberAgentSearchSummary(text: string): void {
+    if (this.lastSearch) return
+    const payload = parseAgentSummary(text)
+    if (!payload || payload.error || !Array.isArray(payload.matches)) return
+
+    const matches: MatchSummary[] = payload.matches.map((raw) => {
+      const match = asRecord(raw) ?? {}
+      return {
+        pool_address: String(match.pool_address ?? ""),
+        symbol: String(match.symbol ?? ""),
+        name: String(match.name ?? ""),
+        dex: String(match.dex ?? ""),
+        status: String(match.status ?? "unknown"),
+        final_score: numberOrNull(match.final_score),
+        data_coverage: typeof match.data_coverage === "number" ? match.data_coverage : 0,
+        key_metrics: metricRecord(match.key_metrics),
+        conditions: Array.isArray(match.conditions)
+          ? match.conditions.map((rawCondition) => summarizeCondition(asRecord(rawCondition) ?? {}))
+          : [],
+        patterns: Array.isArray(match.patterns)
+          ? match.patterns.map((rawPattern) => summarizePattern(asRecord(rawPattern) ?? {}))
+          : [],
+      }
+    })
+
+    this.lastSearch = {
+      count: typeof payload.count === "number" ? payload.count : matches.length,
+      as_of: typeof payload.as_of === "string" ? payload.as_of : new Date().toISOString(),
+      universe_as_of:
+        typeof payload.universe_as_of === "string" ? payload.universe_as_of : new Date().toISOString(),
+      data_sources: stringArray(payload.data_sources),
+      warnings: stringArray(payload.warnings),
+      not_evaluated_budget:
+        typeof payload.not_evaluated_budget === "number" ? payload.not_evaluated_budget : 0,
+      calls_used: typeof payload.calls_used === "number" ? payload.calls_used : undefined,
+      core_version: typeof payload.core_version === "string" ? payload.core_version : undefined,
+      query: payload.query,
+      stages: Array.isArray(payload.stages)
+        ? payload.stages.map((s) => {
+            const stage = asRecord(s) ?? {}
+            return { name: String(stage.name ?? ""), count: typeof stage.count === "number" ? stage.count : 0 }
+          })
+        : [],
+      exclusions_sample: Array.isArray(payload.exclusions_sample)
+        ? payload.exclusions_sample.slice(0, 20).map((e) => {
+            const ex = asRecord(e) ?? {}
+            return {
+              pool_address: String(ex.pool_address ?? ""),
+              symbol: String(ex.symbol ?? ""),
+              stage: String(ex.stage ?? ""),
+              reason: String(ex.reason ?? ""),
+            }
+          })
+        : [],
+      matches,
+    }
+  }
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -147,64 +207,6 @@ function metricRecord(value: unknown): Record<string, number | null> {
     if (typeof entry === "number" || entry === null) metrics[key] = entry
   }
   return metrics
-}
-
-export function rememberAgentSearchSummary(text: string): void {
-  if (lastSearch) return
-  const payload = parseAgentSummary(text)
-  if (!payload || payload.error || !Array.isArray(payload.matches)) return
-
-  const matches: MatchSummary[] = payload.matches.map((raw) => {
-    const match = asRecord(raw) ?? {}
-    return {
-      pool_address: String(match.pool_address ?? ""),
-      symbol: String(match.symbol ?? ""),
-      name: String(match.name ?? ""),
-      dex: String(match.dex ?? ""),
-      status: String(match.status ?? "unknown"),
-      final_score: numberOrNull(match.final_score),
-      data_coverage: typeof match.data_coverage === "number" ? match.data_coverage : 0,
-      key_metrics: metricRecord(match.key_metrics),
-      conditions: Array.isArray(match.conditions)
-        ? match.conditions.map((rawCondition) => summarizeCondition(asRecord(rawCondition) ?? {}))
-        : [],
-      patterns: Array.isArray(match.patterns)
-        ? match.patterns.map((rawPattern) => summarizePattern(asRecord(rawPattern) ?? {}))
-        : [],
-    }
-  })
-
-  lastSearch = {
-    count: typeof payload.count === "number" ? payload.count : matches.length,
-    as_of: typeof payload.as_of === "string" ? payload.as_of : new Date().toISOString(),
-    universe_as_of:
-      typeof payload.universe_as_of === "string" ? payload.universe_as_of : new Date().toISOString(),
-    data_sources: stringArray(payload.data_sources),
-    warnings: stringArray(payload.warnings),
-    not_evaluated_budget:
-      typeof payload.not_evaluated_budget === "number" ? payload.not_evaluated_budget : 0,
-    calls_used: typeof payload.calls_used === "number" ? payload.calls_used : undefined,
-    core_version: typeof payload.core_version === "string" ? payload.core_version : undefined,
-    query: payload.query,
-    stages: Array.isArray(payload.stages)
-      ? payload.stages.map((s) => {
-          const stage = asRecord(s) ?? {}
-          return { name: String(stage.name ?? ""), count: typeof stage.count === "number" ? stage.count : 0 }
-        })
-      : [],
-    exclusions_sample: Array.isArray(payload.exclusions_sample)
-      ? payload.exclusions_sample.slice(0, 20).map((e) => {
-          const ex = asRecord(e) ?? {}
-          return {
-            pool_address: String(ex.pool_address ?? ""),
-            symbol: String(ex.symbol ?? ""),
-            stage: String(ex.stage ?? ""),
-            reason: String(ex.reason ?? ""),
-          }
-        })
-      : [],
-    matches,
-  }
 }
 
 function summarizeCondition(c: any): ConditionSummary {
@@ -301,75 +303,77 @@ function summarize(result: any): SearchSummary {
   }
 }
 
-export const dataTools: Tool[] = [
-  {
-    type: "function",
-    name: "get_query_schema",
-    description: "Return the JSON Schema of the sol-core Query DSL. Call this if you are unsure how to build a valid Query.",
-    strict: false,
-    parameters: { type: "object", properties: {}, additionalProperties: false },
-    invoke: async () => orchestrator.querySchema(),
-  },
-  {
-    type: "function",
-    name: "list_metrics",
-    description: "Return the metric catalog: valid metric ids, units, params and availability. Use it to pick metric ids and params.",
-    strict: false,
-    parameters: { type: "object", properties: {}, additionalProperties: false },
-    invoke: async () => orchestrator.listMetrics(),
-  },
-  {
-    type: "function",
-    name: "list_patterns",
-    description: "Return the chart-pattern library: pattern ids you can reference from a Query.",
-    strict: false,
-    parameters: { type: "object", properties: {}, additionalProperties: false },
-    invoke: async () => orchestrator.listPatterns(),
-  },
-  {
-    type: "function",
-    name: "execute_search",
-    description:
-      "Run a sol-core Query and return matching Solana tokens. Pass a valid Query DSL object as `query`. " +
-      "On a validation or data error it returns { error, status, detail } so you can fix the Query and retry.",
-    strict: false,
-    parameters: {
-      type: "object",
-      properties: {
-        query: {
-          type: "object",
-          description: "A valid sol-core Query DSL object (version 1.0, network solana).",
-          additionalProperties: true,
+export function createDataTools(orchestrator: OrchestratorClient, turn: TurnState): Tool[] {
+  return [
+    {
+      type: "function",
+      name: "get_query_schema",
+      description: "Return the JSON Schema of the sol-core Query DSL. Call this if you are unsure how to build a valid Query.",
+      strict: false,
+      parameters: { type: "object", properties: {}, additionalProperties: false },
+      invoke: async () => orchestrator.querySchema(),
+    },
+    {
+      type: "function",
+      name: "list_metrics",
+      description: "Return the metric catalog: valid metric ids, units, params and availability. Use it to pick metric ids and params.",
+      strict: false,
+      parameters: { type: "object", properties: {}, additionalProperties: false },
+      invoke: async () => orchestrator.listMetrics(),
+    },
+    {
+      type: "function",
+      name: "list_patterns",
+      description: "Return the chart-pattern library: pattern ids you can reference from a Query.",
+      strict: false,
+      parameters: { type: "object", properties: {}, additionalProperties: false },
+      invoke: async () => orchestrator.listPatterns(),
+    },
+    {
+      type: "function",
+      name: "execute_search",
+      description:
+        "Run a sol-core Query and return matching Solana tokens. Pass a valid Query DSL object as `query`. " +
+        "On a validation or data error it returns { error, status, detail } so you can fix the Query and retry.",
+      strict: false,
+      parameters: {
+        type: "object",
+        properties: {
+          query: {
+            type: "object",
+            description: "A valid sol-core Query DSL object (version 1.0, network solana).",
+            additionalProperties: true,
+          },
         },
+        required: ["query"],
+        additionalProperties: false,
       },
-      required: ["query"],
-      additionalProperties: false,
-    },
-    invoke: async (args: { query: unknown }) => {
-      const res = await orchestrator.executeSearch(args.query)
-      if (res.ok) {
-        const summary = summarize(res.data)
-        lastSearch = summary
-        searchRanThisTurn = true
-        return summary
-      }
-      return { error: "search_failed", status: res.status, detail: res.detail }
-    },
-  },
-  {
-    type: "function",
-    name: "get_pool",
-    description: "Return one pool's snapshot and optional OHLCV by pool address. Optional timeframe: 1m, 5m, 15m, 1h, 4h, 1d.",
-    strict: false,
-    parameters: {
-      type: "object",
-      properties: {
-        address: { type: "string", description: "The Solana pool address." },
-        tf: { type: "string", description: "Optional OHLCV timeframe." },
+      invoke: async (args: { query: unknown }) => {
+        const res = await orchestrator.executeSearch(args.query)
+        if (res.ok) {
+          const summary = summarize(res.data)
+          turn.lastSearch = summary
+          turn.searchRanThisTurn = true
+          return summary
+        }
+        return { error: "search_failed", status: res.status, detail: res.detail }
       },
-      required: ["address"],
-      additionalProperties: false,
     },
-    invoke: async (args: { address: string; tf?: string }) => orchestrator.getPool(args.address, args.tf),
-  },
-]
+    {
+      type: "function",
+      name: "get_pool",
+      description: "Return one pool's snapshot and optional OHLCV by pool address. Optional timeframe: 1m, 5m, 15m, 1h, 4h, 1d.",
+      strict: false,
+      parameters: {
+        type: "object",
+        properties: {
+          address: { type: "string", description: "The Solana pool address." },
+          tf: { type: "string", description: "Optional OHLCV timeframe." },
+        },
+        required: ["address"],
+        additionalProperties: false,
+      },
+      invoke: async (args: { address: string; tf?: string }) => orchestrator.getPool(args.address, args.tf),
+    },
+  ]
+}

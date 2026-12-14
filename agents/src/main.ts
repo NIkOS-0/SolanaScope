@@ -1,50 +1,65 @@
 import "dotenv/config"
 
-import express from "express"
+import express, { type NextFunction, type Request, type Response } from "express"
 
 import { config } from "./config"
 import { friendlyFailureMessage } from "./errors"
 import { BusyError, runTurn } from "./gateway"
-import { orchestrator } from "./orchestrator"
-import { resolveRuntime } from "./runtime"
+import { createOrchestrator } from "./orchestrator"
+import { Semaphore } from "./semaphore"
 
 const POOL_TIMEFRAMES = new Set(["1m", "5m", "15m", "1h", "4h", "1d"])
 
 process.on("unhandledRejection", (reason) => {
   console.error("[agents] unhandledRejection:", reason)
-  try {
-    const state = resolveRuntime().state
-    if (state.pendingRequest) {
-      const pending = state.pendingRequest
-      state.pendingRequest = undefined
-      pending.resolve(JSON.stringify({ error: "inference_failed", detail: friendlyFailureMessage(reason) }))
-    }
-    if (state.pendingAnswer) {
-      const pending = state.pendingAnswer
-      state.pendingAnswer = undefined
-      pending.resolve(friendlyFailureMessage(reason))
-    }
-  } catch {
-    // runtime not initialized yet; nothing to resolve
-  }
 })
 
 process.on("uncaughtException", (error) => {
   console.error("[agents] uncaughtException:", error)
 })
 
+const orchestrator = createOrchestrator()
+const turnSlots = new Semaphore(config.maxConcurrentUsers)
+
 const app = express()
+app.disable("x-powered-by")
 app.use(express.json({ limit: "1mb" }))
-app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", "*")
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type")
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-  if (req.method === "OPTIONS") {
-    res.sendStatus(204)
+
+if (config.allowedOrigin) {
+  app.use((req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", config.allowedOrigin)
+    res.setHeader("Vary", "Origin")
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type")
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+    if (req.method === "OPTIONS") {
+      res.sendStatus(204)
+      return
+    }
+    next()
+  })
+}
+
+function requireServiceAuth(req: Request, res: Response, next: NextFunction) {
+  if (!config.serviceToken) {
+    res.status(503).json({ error: "service_token_not_configured" })
+    return
+  }
+  if (req.header("X-Service-Token") !== config.serviceToken) {
+    res.status(401).json({ error: "unauthorized" })
     return
   }
   next()
-})
+}
+
+function requireUser(req: Request, res: Response, next: NextFunction) {
+  const userId = (req.header("X-User-Id") ?? "").trim()
+  if (!userId) {
+    res.status(400).json({ error: "user_id_required" })
+    return
+  }
+  res.locals.userId = userId
+  next()
+}
 
 app.get("/healthz", (_req, res) => {
   res.json({
@@ -53,6 +68,8 @@ app.get("/healthz", (_req, res) => {
     geminiKey: Boolean(process.env.GEMINI_API_KEY),
   })
 })
+
+app.use("/api", requireServiceAuth)
 
 app.get("/api/health", async (_req, res) => {
   try {
@@ -145,7 +162,7 @@ function parseChatContext(value: unknown): { selected?: { pool_address: string; 
   return { selected, matches }
 }
 
-app.post("/api/chat", async (req, res) => {
+app.post("/api/chat", requireUser, async (req, res) => {
   const message = typeof req.body?.message === "string" ? req.body.message.trim() : ""
   const context = parseChatContext(req.body?.context)
   if (!message) {
@@ -160,6 +177,13 @@ app.post("/api/chat", async (req, res) => {
     return
   }
 
+  const userId = String(res.locals.userId)
+  const release = await turnSlots.acquire().catch(() => null)
+  if (!release) {
+    res.status(429).json({ error: "busy", message: "The assistant is at capacity. Try again shortly." })
+    return
+  }
+
   res.status(200)
   res.setHeader("Content-Type", "text/event-stream")
   res.setHeader("Cache-Control", "no-cache, no-transform")
@@ -171,7 +195,7 @@ app.post("/api/chat", async (req, res) => {
   }
 
   try {
-    const result = await runTurn(message, (event) => send("status", event), context)
+    const result = await runTurn(userId, message, (event) => send("status", event), context)
     send("answer", { text: result.answer })
     send("result", { summary: result.summary })
     send("done", {})
@@ -182,6 +206,7 @@ app.post("/api/chat", async (req, res) => {
       send("error", { error: "internal", message: friendlyFailureMessage(error) })
     }
   } finally {
+    release()
     res.end()
   }
 })
@@ -192,5 +217,8 @@ app.listen(config.port, () => {
   )
   if (!process.env.GEMINI_API_KEY) {
     console.warn("[agents] GEMINI_API_KEY is not set - inference will fail until you add it")
+  }
+  if (!config.serviceToken) {
+    console.warn("[agents] SERVICE_TOKEN is not set - /api requests will be rejected")
   }
 })

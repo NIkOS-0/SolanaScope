@@ -1,8 +1,8 @@
 import { answerFollowup } from "./followupAnswer"
 import { resolveFollowupIntent } from "./followup"
-import { orchestrator } from "./orchestrator"
-import { resolveRuntime, sendMessage, user, type ProgressEvent } from "./runtime"
-import { beginSearchTurn, didSearchRunThisTurn, getLastSearchSummary, type SearchSummary } from "./tools"
+import { createOrchestrator } from "./orchestrator"
+import { createSession, type ProgressEvent } from "./runtime"
+import type { SearchSummary } from "./tools"
 
 export interface ChatContextMatch {
   pool_address: string
@@ -23,7 +23,8 @@ export interface TurnResult {
 
 export class BusyError extends Error {}
 
-let busy = false
+/** One in-flight turn per user; different users run concurrently. */
+const busyUsers = new Set<string>()
 
 function formatContext(context?: ChatContext): string {
   if (!context) return ""
@@ -44,21 +45,22 @@ function formatContext(context?: ChatContext): string {
 }
 
 export async function runTurn(
+  userId: string,
   message: string,
   emit: (event: ProgressEvent) => void,
   context?: ChatContext,
 ): Promise<TurnResult> {
-  if (busy) {
+  if (busyUsers.has(userId)) {
     throw new BusyError("another request is in progress")
   }
-  busy = true
+  busyUsers.add(userId)
 
-  const state = resolveRuntime().state
-  beginSearchTurn()
-  state.emit = emit
-  emit({ phase: "start", message: "understanding your request" })
+  const orchestrator = createOrchestrator()
+  const session = createSession()
 
   try {
+    emit({ phase: "start", message: "understanding your request" })
+
     const intent = resolveFollowupIntent(message, context)
     if (intent.kind === "follow_up" && intent.target?.pool_address) {
       const targets = (intent.targets && intent.targets.length > 0 ? intent.targets : [intent.target]).slice(0, 3)
@@ -92,26 +94,10 @@ export async function runTurn(
           ? "[Routing note] Token reference was ambiguous. Ask a brief clarification or proceed with search only if clearly requested.\n\n"
           : ""
     const messageWithContext = `${routeHint}${formatContext(context)}${message}`
-    const answer = await new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        state.pendingAnswer = undefined
-        reject(new Error("turn_timeout"))
-      }, 150_000)
-
-      state.pendingAnswer = {
-        resolve: (text: string) => {
-          clearTimeout(timer)
-          resolve(text)
-        },
-      }
-
-      sendMessage(messageWithContext, user.getId())
-    })
-
-    return { answer, summary: didSearchRunThisTurn() ? getLastSearchSummary() : null }
+    const { answer, turn } = await session.runTurn(messageWithContext, emit)
+    return { answer, summary: turn.didSearchRun() ? turn.getLastSearch() : null }
   } finally {
-    state.pendingAnswer = undefined
-    state.emit = undefined
-    busy = false
+    session.dispose()
+    busyUsers.delete(userId)
   }
 }
