@@ -8,7 +8,11 @@ SolanaScope is a research tool for on-chain analysts and crypto writers. Type wh
 
 - **Live app:** _TBD_
 - **Demo video (≤ 3 min):** _TBD_
+<<<<<<< Updated upstream
 - **Engine:** [`sol-core`](https://github.com/NIkOS-0/sol-core/tree/v0.1.1) (MIT), our open-source behavioral search library built during this hackathon
+=======
+- **Engine:** [`sol-core`](https://github.com/NIkOS-0/sol-core) (MIT), our open-source behavioral search library built during this hackathon
+>>>>>>> Stashed changes
 
 ## Features
 
@@ -47,7 +51,11 @@ Three services: backend (orchestrator + sol-core router, `:8000`), agents (Mozai
 # 1. backend
 cd backend
 python -m venv .venv && . .venv/bin/activate
+<<<<<<< Updated upstream
 pip install -e ../../sol-core -e ".[dev]"   # or: pip install "sol-core @ git+https://github.com/NIkOS-0/sol-core@v0.1.1"
+=======
+pip install -e ../../sol-core -e ".[dev]"   # or: pip install "sol-core @ git+https://github.com/NIkOS-0/sol-core@v0.1.0"
+>>>>>>> Stashed changes
 cp .env.example .env                         # DATA_PROVIDER=fixture by default; CoinGecko key only for live data
 uvicorn lens.app:app --port 8000
 
