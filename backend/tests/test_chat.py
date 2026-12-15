@@ -151,3 +151,46 @@ def test_usage_endpoint(auth_client, user):
     body = res.json()
     assert body["messages"] == 0
     assert body["limits"]["messages"] > 0
+
+
+def test_get_session_returns_latest_summary(auth_client, db_session, user):
+    from datetime import UTC, datetime, timedelta
+
+    chat = ChatSession(user_id=user.id, title="hello")
+    db_session.add(chat)
+    db_session.commit()
+    now = datetime.now(UTC)
+    db_session.add(
+        QueryRun(chat_session_id=chat.id, summary_json={"count": 1}, calls_used=2, created_at=now - timedelta(minutes=1))
+    )
+    db_session.add(QueryRun(chat_session_id=chat.id, summary_json={"count": 5}, calls_used=3, created_at=now))
+    db_session.commit()
+
+    res = auth_client.get(f"/api/chat/sessions/{chat.id}")
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["id"] == str(chat.id)
+    assert body["latest_summary"] == {"count": 5}
+
+
+def test_get_session_without_runs_has_null_summary(auth_client, db_session, user):
+    chat = ChatSession(user_id=user.id, title="empty")
+    db_session.add(chat)
+    db_session.commit()
+
+    res = auth_client.get(f"/api/chat/sessions/{chat.id}")
+
+    assert res.status_code == 200
+    assert res.json()["latest_summary"] is None
+
+
+def test_get_session_is_scoped_to_owner(auth_client, db_session):
+    other = Profile(id=uuid.uuid4(), display_name="other@example.com")
+    db_session.add(other)
+    db_session.commit()
+    chat = ChatSession(user_id=other.id, title="secret")
+    db_session.add(chat)
+    db_session.commit()
+
+    assert auth_client.get(f"/api/chat/sessions/{chat.id}").status_code == 404

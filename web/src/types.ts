@@ -165,3 +165,21 @@ export interface HealthStatus {
   universe_size: number
   budget: BudgetStatus
 }
+
+export interface StoredMessage {
+  id: string
+  role: string
+  content: string
+  created_at: string
+}
+
+export interface ChatSessionMeta {
+  id: string
+  title: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ChatSessionDetail extends ChatSessionMeta {
+  latest_summary: SearchSummary | null
+}
