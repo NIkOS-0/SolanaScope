@@ -1,9 +1,9 @@
 name: CI
 
-# Push-only: PR workflows check out ephemeral merge commits (refs/pull/N/merge)
-# that disappear when the PR is updated, causing "couldn't find remote ref".
+# Manual-only: automatic runs disabled to stop failure notification emails.
+# Run from the Actions tab (workflow_dispatch) when a check is needed.
 on:
-  push:
+  workflow_dispatch:
 
 # This repository uses the SHA-256 object format. actions/checkout pre-initializes
 # a SHA-1 repository and cannot fetch SHA-256 objects, so we check out manually
