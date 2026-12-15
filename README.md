@@ -2,6 +2,10 @@
 
 **Search Solana tokens by behavior, then inspect the evidence behind every match.**
 
+[![SolanaScope demo: search by behavior, check why a pool matched and inspect its chart](docs/demo/solana-scope-launch.webp)](https://github.com/NIkOS-0/SolanaScope/releases/download/demo-video/solana-scope-launch.mp4)
+
+[Download the launch film with sound (MP4, 34 seconds, 1080p60)](https://github.com/NIkOS-0/SolanaScope/releases/download/demo-video/solana-scope-launch.mp4)
+
 SolanaScope is a multi-user research web app for on-chain analysts and crypto writers. You describe what a
 token should be doing in plain English ("tokens where 1h volume tripled but price barely moved, liquidity
 above $50k"); an LLM data agent compiles that into a validated query DSL for our open-source engine
