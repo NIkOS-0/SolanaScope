@@ -14,8 +14,20 @@ Then you can open any match and inspect the pool with a live candlestick chart.
 
 > Built for the CoinGecko × Superteam **Long Tail** hackathon — track **Analytics, Data & Media**.
 
-- **Live app:** https://solana-scope.45-80-208-88.sslip.io
-- **Demo video (≤ 3 min):** see https://github.com/user-attachments/assets/3a517daa-0ebf-4fb2-96fe-ea3499dc8b1d
+## Quick start for judges
+
+1. [Open SolanaScope](https://solana-scope.45-80-208-88.sslip.io). Choose **Create account**, confirm your email, then sign in. You don't need a wallet or your own API keys.
+2. Choose the example “Find a pool newer than 300 hours with liquidity above $10k.” Then click **Search**.
+3. Compare each threshold with the observed value on a match card. Click the card and switch between **1h** and **15m** in the pool inspector to see how the chart changes.
+4. Expand **Run details** below the results to see how many pools passed each stage.
+
+Live results vary. If no pools match, try a broader search such as `Find pools with liquidity above $10k.`
+
+## Video demo
+
+- [Watch the walkthrough (2 min 5 s)](https://github.com/user-attachments/assets/3a517daa-0ebf-4fb2-96fe-ea3499dc8b1d) or [download the 34-second film with sound](https://github.com/NIkOS-0/SolanaScope/releases/download/demo-video/solana-scope-launch.mp4). The short film uses mock data.
+
+## Project resources
 - **Engine:** [`sol-core`](https://github.com/NIkOS-0/sol-core) (MIT), our open-source behavioral search library built during this hackathon
 - **Internal docs:** `docs/superpowers/specs/` (design, main user flow, multiuser service spec)
 
@@ -41,7 +53,7 @@ Then you can open any match and inspect the pool with a live candlestick chart.
 16. [Planned / not implemented yet](#planned--not-implemented-yet)
 17. [How CoinGecko API is used](#how-coingecko-api-is-used)
 18. [How Solana is used](#how-solana-is-used)
-19. [Video demo](#video-demo)
+19. [Quick start for judges](#quick-start-for-judges) and [video demo](#video-demo)
 20. [Built during the hackathon](#built-during-the-hackathon)
 21. [Attribution & license](#attribution--license)
 
@@ -332,8 +344,7 @@ React 19 single-page app, TypeScript, react-router 7.
 - **Libs**: `lib/markdown.ts` (safe inline markdown → segments), `lib/ohlcv.ts` (merge paginated candles).
 - **Dev proxy:** `vite.config.ts` forwards `/api` to `http://localhost:8000`, so the app works with a
   relative API base in development and behind Caddy in production.
-- **Mock mode:** `VITE_MOCK=1 npm run dev` renders the UI with recorded mock chat, pools and chart data,
-  without backend or agents.
+- **[Mock mode](#mock-mode):** The browser supplies sample chat responses, pool details and charts. Sign-in still requires the backend and Supabase.
 
 ---
 
@@ -354,6 +365,7 @@ React 19 single-page app, TypeScript, react-router 7.
 ## Local setup
 
 Prerequisites: Python ≥ 3.12, Node ≥ 22, a Supabase project, and `sol-core` checked out next to this repo.
+Run the commands for each service in a separate terminal starting at the repository root. For [mock mode](#mock-mode), complete steps 1 and 2, skip step 3, then follow the mock instructions in step 4.
 
 ### 1. Supabase
 
@@ -368,7 +380,7 @@ Prerequisites: Python ≥ 3.12, Node ≥ 22, a Supabase project, and `sol-core` 
 ```bash
 cd backend
 python -m venv .venv && . .venv/bin/activate
-pip install -e ../../sol-core -e ".[dev]"   # or: pip install "sol-core @ git+https://github.com/NIkOS-0/sol-core@v0.1.0"
+pip install -e ../../sol-core -e ".[dev]"
 cp .env.example .env                        # fill DATABASE_URL, SUPABASE_*, SESSION_SECRET
 alembic upgrade head
 uvicorn lens.app:app --port 8000
@@ -391,21 +403,25 @@ npm install
 npm run dev              # http://localhost:5173 (proxies /api to :8000)
 ```
 
-Mock UI without backend/agents:
+#### Mock mode
+
+Keep the backend running on port 8000. Start Vite with the following commands **instead of** the normal web commands above. You can skip the agents service and LLM keys. Leave `DATA_PROVIDER=fixture` in `backend/.env` to use local market data without a CoinGecko key.
 
 ```bash
-cd web && VITE_MOCK=1 npm run dev
+cd web
+npm install
+VITE_MOCK=1 npm run dev
 ```
+
+Open [localhost:5173](http://localhost:5173). Create an account if needed, confirm your email if prompted, then sign in. The **Mock data** badge appears after sign-in. Every search returns the same two sample matches, STRN and FUNNY, regardless of the prompt. Restart Vite without `VITE_MOCK` to use the agents again.
 
 ### Smoke checks
 
-```bash
-curl -s localhost:8000/api/v1/healthz
-curl -s -H "X-Service-Token: dev-service-token" localhost:8000/api/v1/health
-curl -s localhost:8787/healthz
-```
+Check the backend in either mode with `curl -s localhost:8000/api/v1/healthz`. Expect `{"status":"ok"}`.
 
-Then open http://localhost:5173, register, confirm the email, sign in and send a search.
+For the full stack, also run `curl -s localhost:8787/healthz` to check the agents service.
+
+Open http://localhost:5173, sign in and try the [sample search](#quick-start-for-judges).
 
 Live market data: set `DATA_PROVIDER=coingecko` in `backend/.env` (the CoinGecko key stays server-side).
 The default `fixture` provider replays the recorded snapshot in `sol-core/fixtures/` and makes no network calls.
@@ -454,7 +470,7 @@ The default `fixture` provider replays the recorded snapshot in `sol-core/fixtur
 | Variable | Default | Meaning |
 |---|---|---|
 | `VITE_API_URL` | empty | empty = same origin (Vite proxy in dev, Caddy in prod) |
-| `VITE_MOCK` | `false` | `1` renders mock data without backend |
+| `VITE_MOCK` | `false` | `1` enables sample search results and charts after sign-in. Backend and Supabase required. |
 
 For Docker, all backend and agents variables go into one root `.env` (see `.env.production.example`).
 
@@ -471,10 +487,7 @@ For Docker, all backend and agents variables go into one root `.env` (see `.env.
 Tests never touch the network: CoinGecko is `FixtureProvider`, Supabase Auth is faked, HTTP to agents is
 mocked with `httpx.MockTransport`, and the DB is in-memory SQLite.
 
-CI (`.github/workflows/ci.yml`) runs on every push: three jobs (`backend`, `agents`, `web`). It is
-push-only (PR merge refs are ephemeral and caused fetch failures), and because this repository uses the
-SHA-256 object format, checkout is done manually with `git init --object-format=sha256` instead of
-`actions/checkout` (which pre-initializes a SHA-1 repository).
+The [CI workflow](.github/workflows/ci.yml) uses `workflow_dispatch` for manual runs. It defines three jobs (`backend`, `agents`, `web`).
 
 ---
 
