@@ -165,6 +165,30 @@ def list_sessions(user: Profile = Depends(require_user), db: Session = Depends(g
     ]
 
 
+@router.get("/sessions/{chat_id}")
+def get_session(
+    chat_id: uuid.UUID,
+    user: Profile = Depends(require_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    chat_row = db.get(ChatSession, chat_id)
+    if chat_row is None or chat_row.user_id != user.id:
+        raise HTTPException(status_code=404, detail="chat_not_found")
+    latest_run = db.scalar(
+        select(QueryRun)
+        .where(QueryRun.chat_session_id == chat_id)
+        .order_by(QueryRun.created_at.desc())
+        .limit(1)
+    )
+    return {
+        "id": str(chat_row.id),
+        "title": chat_row.title,
+        "created_at": chat_row.created_at.isoformat(),
+        "updated_at": chat_row.updated_at.isoformat(),
+        "latest_summary": latest_run.summary_json if latest_run is not None else None,
+    }
+
+
 @router.get("/sessions/{chat_id}/messages")
 def list_messages(
     chat_id: uuid.UUID,

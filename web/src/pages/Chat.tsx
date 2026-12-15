@@ -4,6 +4,7 @@ import { agentsConfig } from "../api/agents"
 import { getHealth } from "../api/health"
 import { useAuth } from "../auth/AuthProvider"
 import { ChatPanel } from "../components/ChatPanel"
+import { HistoryMenu } from "../components/HistoryMenu"
 import { PoolInspector } from "../components/PoolInspector"
 import { ResultsPanel } from "../components/ResultsPanel"
 import { formatDateTime } from "../format"
@@ -13,7 +14,20 @@ import type { HealthStatus } from "../types"
 
 export function ChatPage() {
   const { user, logout } = useAuth()
-  const { messages, summary, status, error, busy, send } = useChat()
+  const {
+    messages,
+    summary,
+    status,
+    error,
+    busy,
+    send,
+    chatSessionId,
+    loadingHistory,
+    sessions,
+    newChat,
+    openChat,
+    deleteChat,
+  } = useChat()
   const usage = useUsage()
   const [selectedPoolAddress, setSelectedPoolAddress] = useState<string | null>(null)
   const [health, setHealth] = useState<HealthStatus | null>(null)
@@ -120,11 +134,32 @@ export function ChatPage() {
         </div>
       </header>
 
+      <div className="workspace-bar">
+        <button type="button" className="link-button small" onClick={newChat} disabled={busy || loadingHistory}>
+          + New chat
+        </button>
+        {!agentsConfig.useMock && (
+          <HistoryMenu
+            sessions={sessions}
+            activeId={chatSessionId}
+            onOpen={openChat}
+            onDelete={(id) => void deleteChat(id)}
+            disabled={busy || loadingHistory}
+          />
+        )}
+      </div>
+
       <main className="layout">
-        <ChatPanel messages={messages} busy={busy} status={status} error={error} onSend={sendWithContext} />
+        <ChatPanel
+          messages={messages}
+          busy={busy || loadingHistory}
+          status={loadingHistory ? "Restoring conversation…" : status}
+          error={error}
+          onSend={sendWithContext}
+        />
         <ResultsPanel
           summary={summary}
-          busy={busy}
+          busy={busy || loadingHistory}
           selectedPoolAddress={selectedPoolAddress}
           onSelectPool={selectPool}
         />
