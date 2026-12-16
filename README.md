@@ -60,7 +60,7 @@ npm run dev                                  # http://localhost:8787
 # 3. web (new terminal)
 cd web
 npm install
-npm run dev                                  # http://localhost:5173
+npm run dev                                  # http://localhost:5173/app/
 ```
 
 Mock UI without backend/agents (includes clickable matches and chart data):
@@ -91,7 +91,8 @@ cp .env.production.example .env     # fill in secrets; never commit it
 docker compose up -d --build        # migrations run on backend start
 ```
 
-- `Caddyfile` serves the web app and proxies `/api/*` to the backend (SSE is not buffered).
+- `Caddyfile` routes three ways: the static **landing page** (`landing/`, served from `/`), the web app (proxied to `web:80` under `/app`, SPA deep links included), and `/api/*` to the backend (SSE is not buffered).
+- The web app is built with Vite `base: "/app/"` and `BrowserRouter basename="/app"`.
 - The agents service is internal-only: no published ports, `X-Service-Token` required.
 - Use the Supabase **pooler** connection string for `DATABASE_URL` inside Docker
   (the direct `db.<ref>.supabase.co` host is IPv6-only).

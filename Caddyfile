@@ -1,6 +1,12 @@
 {$DOMAIN:localhost} {
 	encode gzip zstd
 
+	# SolanaScope web app lives under /app.
+	redir /app /app/ 308
+	handle_path /app/* {
+		reverse_proxy web:80
+	}
+
 	handle /api/* {
 		reverse_proxy backend:8000 {
 			# Stream SSE (chat) without buffering.
@@ -8,8 +14,11 @@
 		}
 	}
 
+	# Landing page (static files) owns the site root; must stay last
+	# among the mutually exclusive handle blocks.
 	handle {
-		reverse_proxy web:80
+		root * /srv/landing
+		file_server
 	}
 
 	header {

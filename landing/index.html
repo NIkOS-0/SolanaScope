@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SolanaScope Ecosystem — Search Solana markets by behavior</title>
+  <meta name="description" content="One open-source engine, two products: SolanaScope for behavioral research on the web, Solana Surf for monitoring on Android and Solana Seeker. Explainable results, on-chain attestation, mobile search agents.">
+  <meta property="og:title" content="SolanaScope Ecosystem — Search Solana markets by behavior">
+  <meta property="og:description" content="Describe what a token should be doing — in plain language or with a drawn pattern. Get ranked, fully explained matches. Verify findings on-chain. Get pinged when something new matches.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="nav-wrap">
+  <nav class="nav container" aria-label="Main">
+    <a class="brand" href="#top">
+      <img src="assets/favicon.svg" alt="" width="28" height="28">
+      <span>SolanaScope<em>ecosystem</em></span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="nav-links" id="navLinks">
+      <a href="#ecosystem">Ecosystem</a>
+      <a href="#scope">SolanaScope</a>
+      <a href="#surf">Solana&nbsp;Surf</a>
+      <a href="#engine">Engine</a>
+      <a href="#solana">On&nbsp;Solana</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#funding">Funding</a>
+      <span class="nav-cta">
+        <a class="btn btn-ghost" href="https://github.com/NIkOS-0/SolanaScope" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-solid" href="app/">Open app</a>
+      </span>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero container">
+    <div class="hero-copy reveal">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Open source &middot; MIT &middot; two products, one engine</p>
+      <h1>Search Solana markets <span class="grad">by behavior</span>.</h1>
+      <p class="lede">
+        Describe what a token should be <em>doing</em> — in plain language or with a pattern drawn
+        by hand — and get ranked matches where every number is explained, sourced and timestamped.
+        Verify research findings on-chain. Get pinged on your phone when something new matches.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-solid btn-lg" href="app/">Open SolanaScope</a>
+        <a class="btn btn-outline btn-lg" href="https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.6/Solana-Surf-Demo6-arm64.apk" target="_blank" rel="noopener">Get Solana Surf <small>Android APK</small></a>
+        <a class="btn btn-ghost btn-lg" href="#ecosystem">How it works</a>
+      </div>
+      <dl class="stats">
+        <div><dt>500</dt><dd>Solana pools in the tracked universe</dd></div>
+        <div><dt>30+</dt><dd>behavioral metrics, snapshot &amp; series</dd></div>
+        <div><dt>5–60&nbsp;min</dt><dd>mobile agents re-run window</dd></div>
+        <div><dt>100%</dt><dd>of results carry per-condition evidence</dd></div>
+      </dl>
+    </div>
+
+    <div class="hero-demo reveal" aria-label="Example search flow">
+      <div class="term">
+        <div class="term-bar"><span></span><span></span><span></span><code>solanascope · behavioral search</code></div>
+        <div class="term-body">
+          <p class="term-in"><span class="prompt">&gt;</span> tokens where 1h volume tripled but price barely moved, liquidity above $50k</p>
+          <p class="term-label">assumptions <em>(editable before you run)</em></p>
+          <ul class="term-lines">
+            <li>&ldquo;volume tripled&rdquo; &rarr; relative_volume&nbsp;h1&nbsp;vs&nbsp;h24 &ge; 3.0</li>
+            <li>&ldquo;price barely moved&rdquo; &rarr; price_change_pct&nbsp;h1 between &minus;5% and +5%</li>
+          </ul>
+          <p class="term-label">query dsl</p>
+          <ul class="term-lines">
+            <li><span class="tok-k">AND</span> relative_volume &ge; 3.0 <span class="tok-m">required</span></li>
+            <li><span class="tok-k">AND</span> price_change_pct in &minus;5..5 <span class="tok-m">required</span></li>
+            <li><span class="tok-k">AND</span> liquidity_usd &ge; 50,000 <span class="tok-m">required</span></li>
+          </ul>
+          <p class="term-label">3 pools matched</p>
+          <div class="term-row">
+            <span class="tok-pool">UBF / SOL</span>
+            <span>rel_vol <b class="pass">4.2</b></span>
+            <span>price <b class="pass">&minus;0.8%</b></span>
+            <span>liq <b class="pass">$128k</b></span>
+          </div>
+          <div class="term-row">
+            <span class="tok-pool">MEW / SOL</span>
+            <span>rel_vol <b class="pass">3.6</b></span>
+            <span>price <b class="pass">+2.1%</b></span>
+            <span>liq <b class="pass">$212k</b></span>
+          </div>
+          <p class="term-note">every condition: actual value &middot; source &middot; as_of &middot; data: CoinGecko</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PROBLEM ============ -->
+  <section class="section container">
+    <div class="section-head reveal">
+      <p class="eyebrow">The problem</p>
+      <h2>The long tail of Solana can&rsquo;t be screened.</h2>
+      <p class="sub">
+        Thousands of new SPL and Token-2022 pools launch every week. They live fast and churn faster —
+        and the tools available to traders and researchers weren&rsquo;t built for that reality.
+      </p>
+    </div>
+    <div class="grid grid-3">
+      <article class="card reveal">
+        <h3>Screeners show numbers, not behavior</h3>
+        <p>
+          Static filters can&rsquo;t express &ldquo;volume tripled while price barely moved&rdquo;.
+          Watching the long tail by hand means dozens of open tabs — and by the time you&rsquo;ve checked
+          them all, the moment is gone.
+        </p>
+      </article>
+      <article class="card reveal">
+        <h3>Research can&rsquo;t be verified</h3>
+        <p>
+          An analyst shares a finding as a screenshot. Anyone can edit that image after the fact —
+          readers have no way to confirm what was actually seen, when, and from which data.
+        </p>
+      </article>
+      <article class="card reveal">
+        <h3>Mobile users are left out</h3>
+        <p>
+          Solana activity is 24/7 and increasingly mobile, yet no native tool re-runs
+          <em>your</em> search for you and pings you when a new token starts behaving the way
+          you described.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ ECOSYSTEM ============ -->
+  <section class="section container" id="ecosystem">
+    <div class="section-head reveal">
+      <p class="eyebrow">The ecosystem</p>
+      <h2>One engine. Two products. <span class="grad">One shared core.</span></h2>
+      <p class="sub">
+        Both products are built on <code>sol-core</code>, an MIT-licensed behavioral search engine.
+        The same compiled query, the same evidence, the same math — wherever you use it.
+      </p>
+    </div>
+    <div class="grid grid-3 eco-grid">
+      <article class="card eco-card reveal">
+        <p class="eco-tag">core &middot; MIT</p>
+        <h3>sol-core</h3>
+        <p class="eco-role">The engine</p>
+        <p>
+          Natural language compiles into a validated query DSL; deterministic math does everything else —
+          metric cascade, pattern similarity, ranking, evidence. Open to any builder on Solana.
+        </p>
+        <a class="card-link" href="https://github.com/NIkOS-0/sol-core" target="_blank" rel="noopener">github.com/NIkOS-0/sol-core &rarr;</a>
+      </article>
+      <article class="card eco-card eco-hot reveal">
+        <p class="eco-tag">web</p>
+        <h3>SolanaScope</h3>
+        <p class="eco-role">Research &amp; publishing</p>
+        <p>
+          For on-chain analysts and crypto writers: search by behavior, inspect every match,
+          turn findings into share cards attested on Solana, and study what happened next
+          for historical analogs.
+        </p>
+        <a class="card-link" href="#scope">See the product &rarr;</a>
+      </article>
+      <article class="card eco-card eco-hot reveal">
+        <p class="eco-tag">android &middot; seeker</p>
+        <h3>Solana Surf</h3>
+        <p class="eco-role">Monitoring &amp; alerts</p>
+        <p>
+          For traders on the move: sketch a chart shape with your finger, compare matching pools,
+          and save any search as an agent that re-runs every 5–60 minutes and pushes you
+          the first new match.
+        </p>
+        <a class="card-link" href="#surf">See the product &rarr;</a>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ SOLANASCOPE ============ -->
+  <section class="section product product-scope" id="scope">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="eyebrow">Product &middot; web</p>
+        <h2>SolanaScope <span class="grad">— evidence-first research</span></h2>
+        <p class="sub">
+          A research tool for on-chain analysts and crypto writers. Type what you&rsquo;re looking for,
+          check and edit how it was interpreted, and get ranked matches where every number is explained.
+        </p>
+      </div>
+      <div class="grid grid-3">
+        <article class="card reveal">
+          <h3>Search you can argue with</h3>
+          <p>
+            An LLM compiles your text into a validated query — and shows every assumption it made.
+            &ldquo;Big volume&rdquo; becomes a number you can see and change. Anything the metrics
+            can&rsquo;t express is reported as unresolved, never silently guessed.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3>Every number explained</h3>
+          <p>
+            Each match shows every condition with its actual value, source and timestamp — plus the full
+            search cascade: what was evaluated, what was skipped for budget, what was excluded and why.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3>Pool inspector</h3>
+          <p>
+            Click any match for price, liquidity, market cap/FDV, volume, buys/sells, pool age and explorer
+            links, with a candlestick chart from 1m to 1d timeframes.
+          </p>
+        </article>
+        <article class="card reveal card-feature">
+          <h3>Verifiable share cards</h3>
+          <p>
+            Turn a finding into a card whose contents are hash-attested on Solana: the snapshot&rsquo;s
+            sha256 is signed via an SPL&nbsp;Memo transaction with your wallet. The share page shows
+            &ldquo;Attested at slot&nbsp;X by&nbsp;&hellip;&rdquo; — anyone can recompute the hash
+            in the browser and call out an edited card.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3>What happened next</h3>
+          <p>
+            For any pattern or scenario: historical matches across Solana pools with forward returns at
+            +4h/+24h/+72h, quantiles and drawdowns. No look-ahead, an honest &ldquo;not enough data&rdquo;
+            state, and an explicit survivorship-bias note.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3>Daily Behavior Report</h3>
+          <p>
+            Six behavioral scenarios run every day and publish as a public page plus a ready-to-post
+            thread — analytics you can trace back to the queries that produced them.
+          </p>
+        </article>
+      </div>
+      <div class="product-links reveal">
+        <a class="btn btn-solid" href="app/">Open the app</a>
+        <a class="btn btn-outline" href="https://github.com/NIkOS-0/SolanaScope" target="_blank" rel="noopener">SolanaScope on GitHub</a>
+        <a class="btn btn-ghost" href="assets/solana-scope-launch.mp4" target="_blank" rel="noopener">Launch film <small>MP4 &middot; 34&nbsp;s</small></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SOLANA SURF ============ -->
+  <section class="section product product-surf" id="surf">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="eyebrow"><img class="eyebrow-icon" src="assets/surf-icon.png" alt="" width="20" height="20"> Product &middot; android / solana seeker</p>
+        <h2>Solana Surf <span class="grad">— search agents in your pocket</span></h2>
+        <p class="sub">
+          A native Android app for Solana Seeker and other Android phones. Draw a price pattern or describe
+          a market condition, compare matching pools, and save the search as a monitoring agent.
+        </p>
+      </div>
+      <div class="surf-cols">
+        <div class="grid grid-2 surf-features">
+          <article class="card reveal">
+            <h3>Draw a pattern</h3>
+            <p>
+              Sketch a chart shape on the screen and find tokens whose 5m/15m/1h candles match it —
+              z-normalized DTW with a similarity threshold you control.
+            </p>
+          </article>
+          <article class="card reveal">
+            <h3>Monitoring agents</h3>
+            <p>
+              Save any search as an agent that re-runs every 5, 15 or 60 minutes. New matches trigger a push,
+              with cooldowns so tokens flipping in and out don&rsquo;t spam you.
+            </p>
+          </article>
+          <article class="card reveal">
+            <h3>Sign in with your wallet</h3>
+            <p>
+              Mobile Wallet Adapter: connect, sign a one-time message, done. No passwords, and no keys
+              ever leave your wallet.
+            </p>
+          </article>
+          <article class="card reveal">
+            <h3>My holdings watch</h3>
+            <p>
+              Reads your wallet&rsquo;s SPL / Token-2022 balances and runs an agent that flags
+              selling pressure on the tokens you actually hold.
+            </p>
+          </article>
+          <article class="card reveal">
+            <h3>Natural-language search</h3>
+            <p>
+              Type a scenario, review the interpreted conditions, tweak them, run. The same compiled
+              DSL and the same evidence as the web product.
+            </p>
+          </article>
+          <article class="card reveal">
+            <h3>Inbox, not noise</h3>
+            <p>
+              Every alert is kept in the app even if notifications are off — a timeline of what your
+              agents found and when.
+            </p>
+          </article>
+        </div>
+        <div class="surf-shots reveal" aria-label="Solana Surf screenshots">
+          <img src="assets/surf-01-home.png" alt="Solana Surf home screen on Seeker" loading="lazy">
+          <img src="assets/surf-02-draw.png" alt="Drawing a price pattern with a finger" loading="lazy">
+          <img src="assets/surf-04-results.png" alt="Pattern search results with matching pools" loading="lazy">
+          <img src="assets/surf-08-wallet.png" alt="Connected wallet screen" loading="lazy">
+          <img src="assets/surf-09-agent.png" alt="Active monitoring agent" loading="lazy">
+        </div>
+      </div>
+      <div class="product-links reveal">
+        <a class="btn btn-solid" href="https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.6/Solana-Surf-Demo6-arm64.apk" target="_blank" rel="noopener">Download APK <small>ARM64 &middot; Demo 6</small></a>
+        <a class="btn btn-outline" href="https://github.com/NIkOS-0/SolanaSurf" target="_blank" rel="noopener">Solana Surf on GitHub</a>
+        <a class="btn btn-ghost" href="https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.6/solana-scope-surf-launch.mp4" target="_blank" rel="noopener">Launch film <small>MP4 &middot; 34&nbsp;s</small></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ENGINE ============ -->
+  <section class="section container" id="engine">
+    <div class="section-head reveal">
+      <p class="eyebrow">The core &middot; sol-core</p>
+      <h2>Trust is an <span class="grad">architectural property</span>.</h2>
+      <p class="sub">
+        The LLM only translates your words into a validated query — it never sees market data and never
+        computes results. A deterministic Python engine does the math and returns the evidence.
+        Anything it can&rsquo;t verify, it says so.
+      </p>
+    </div>
+    <div class="pipeline reveal" aria-label="Engine pipeline">
+      <div class="pipe-step">
+        <p class="pipe-tag">input</p>
+        <h3>Natural language</h3>
+        <p>&ldquo;tokens with big volume but price barely moved in the last hour&rdquo;</p>
+      </div>
+      <div class="pipe-arrow" aria-hidden="true">&rarr;</div>
+      <div class="pipe-step">
+        <p class="pipe-tag">compile</p>
+        <h3>Query DSL</h3>
+        <p>LLM &rarr; validated JSON, with assumptions spelled out; invalid output gets one retry, then fails honestly</p>
+      </div>
+      <div class="pipe-arrow" aria-hidden="true">&rarr;</div>
+      <div class="pipe-step">
+        <p class="pipe-tag">execute</p>
+        <h3>Deterministic cascade</h3>
+        <p>Snapshot metrics first, OHLCV only for survivors, DTW pattern matching with a credit budget</p>
+      </div>
+      <div class="pipe-arrow" aria-hidden="true">&rarr;</div>
+      <div class="pipe-step">
+        <p class="pipe-tag">output</p>
+        <h3>Ranked matches + evidence</h3>
+        <p>Per-condition actual values, sources, timestamps, cascade stages, exclusions, warnings</p>
+      </div>
+    </div>
+    <h3 class="rules-title reveal">Hard rules baked into the engine</h3>
+    <div class="grid grid-3">
+      <article class="card rule reveal">
+        <p>&ldquo;No data&rdquo; is <b>unknown</b> — never turned into 0 or a pass.</p>
+      </article>
+      <article class="card rule reveal">
+        <p>Market cap is <b>never silently replaced</b> by FDV.</p>
+      </article>
+      <article class="card rule reveal">
+        <p>Similarity scores are <b>never presented</b> as a probability of price growth.</p>
+      </article>
+      <article class="card rule reveal">
+        <p>Numbers in the UI come from the engine — <b>not generated by an LLM</b>.</p>
+      </article>
+      <article class="card rule reveal">
+        <p>API keys stay <b>server-side only</b> — never in the APK, frontend or git.</p>
+      </article>
+      <article class="card rule reveal">
+        <p>Every data widget shows its <b>source and attribution</b>.</p>
+      </article>
+    </div>
+    <div class="engine-meta reveal">
+      <p>
+        <b>sol-core</b> &middot; Python 3.12 &middot; pydantic &middot; numpy &middot; FastAPI &middot; MIT.
+        Metric catalog (snapshot, series, derived), pattern library, drawn patterns, &ldquo;find charts like
+        this one&rdquo;. Endpoints: compile / execute / metrics / patterns / pools / health. Offline test
+        fixtures, an eval set of 40 queries for the compiler, and a DTW quality gate. Installable from
+        GitHub by any project:
+        <code>pip install &quot;sol-core @ git+https://github.com/NIkOS-0/sol-core&quot;</code>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ ON SOLANA ============ -->
+  <section class="section product product-solana" id="solana">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="eyebrow">Integration</p>
+        <h2>How Solana is used</h2>
+        <p class="sub">Not a bolt-on chain for points — the products run on Solana rails end to end.</p>
+      </div>
+      <div class="grid grid-2">
+        <article class="card reveal">
+          <h3>SPL Memo attestations</h3>
+          <p>
+            A SolanaScope finding is hashed (sha256) and the analyst signs a Memo-program transaction
+            carrying <code>solanascope:v1:&lt;sha256&gt;</code> with their wallet. The backend verifies
+            the signature via <code>getTransaction</code> — signer, slot, memo, success — and the share page
+            links to the explorer. Devnet today; mainnet is a roadmap milestone.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3>Mobile Wallet Adapter sign-in</h3>
+          <p>
+            Solana Surf authenticates with <code>authorize</code> + <code>signMessages</code> over a one-time
+            nonce; the backend verifies the ed25519 signature against the wallet&rsquo;s public key.
+            No passwords, no keys on the server.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3>On-chain holdings</h3>
+          <p>
+            <code>getTokenAccountsByOwner</code> over the SPL Token and Token-2022 programs powers the
+            holdings agent: your wallet&rsquo;s real balances define the universe it watches for
+            selling pressure.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3>A 100% Solana universe</h3>
+          <p>
+            Every searchable asset is a Solana DEX pool behind an SPL / Token-2022 token, identified by
+            mint and pool address. Market data for that universe comes from CoinGecko&rsquo;s on-chain API.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3>Built for Solana Mobile</h3>
+          <p>
+            Solana Surf is a native Android app (Expo / React Native), designed for Seeker first.
+            Genesis Token holders get a higher agent limit — checked on-device.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3>Verification anyone can repeat</h3>
+          <p>
+            Attestation hashes are recomputable in the browser: open a share page, re-hash the snapshot,
+            compare with the on-chain memo. Trust doesn&rsquo;t depend on trusting us.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ROADMAP ============ -->
+  <section class="section container" id="roadmap">
+    <div class="section-head reveal">
+      <p class="eyebrow">Roadmap</p>
+      <h2>From two products to <span class="grad">one ecosystem</span></h2>
+      <p class="sub">
+        Both products were built and shipped during the CoinGecko &times; Superteam Long Tail hackathon
+        (December 2026) on a shared open-source core. The next step is merging them into a single
+        ecosystem — the milestones a grant would fund.
+      </p>
+    </div>
+    <ol class="timeline">
+      <li class="reveal">
+        <div class="milestone-tag">M1</div>
+        <h3>SolanaScope production</h3>
+        <p>
+          Live hosted multi-user service out of demo: mainnet attestation, pattern search with chart
+          overlay, &ldquo;what happened next&rdquo; outcomes, and the daily Behavior Report as
+          a public page.
+        </p>
+      </li>
+      <li class="reveal">
+        <div class="milestone-tag">M2</div>
+        <h3>Solana Surf v1</h3>
+        <p>
+          Production backend and remote push, public release beyond the demo APK, Seeker-first
+          polish, agent limits tied to Genesis Token ownership.
+        </p>
+      </li>
+      <li class="reveal">
+        <div class="milestone-tag">M3</div>
+        <h3>One account, one ecosystem</h3>
+        <p>
+          Shared identity and sync across web and mobile: a finding on SolanaScope becomes a monitoring
+          agent on your phone; an agent&rsquo;s alert opens as an inspected pool on the web.
+          Wallet sign-in unifies both.
+        </p>
+      </li>
+      <li class="reveal">
+        <div class="milestone-tag">M4</div>
+        <h3>Open platform</h3>
+        <p>
+          Public API for the engine, a growing pattern library, i18n beyond English (the compiler
+          already handles Russian), and the report as a distributable artifact other Solana
+          communities can reuse.
+        </p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ============ FUNDING ============ -->
+  <section class="section product product-funding" id="funding">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="eyebrow">For Solana grants</p>
+        <h2>Lean by design</h2>
+        <p class="sub">
+          The engine costs about <b>$0.004 per search</b> in data and LLM calls. A pilot of 100 active users
+          runs on roughly <b>$190–240/month</b> of infrastructure. A grant mostly buys developer time —
+          not servers.
+        </p>
+      </div>
+      <div class="funding-grid">
+        <div class="budget reveal" aria-label="Six month budget">
+          <h3>Six-month budget</h3>
+          <table>
+            <tbody>
+              <tr><td>Market data — CoinGecko Analyst &times; 6&nbsp;mo</td><td>$774</td></tr>
+              <tr><td>Infrastructure — VPS + Supabase + domain &times; 6&nbsp;mo</td><td>$372</td></tr>
+              <tr><td>Solana RPC — Helius &times; 3&nbsp;mo</td><td>$147</td></tr>
+              <tr><td>LLM reserve</td><td>$150</td></tr>
+              <tr><td>Independent security review (one-off)</td><td>$2,000–3,000</td></tr>
+              <tr class="budget-main"><td>Developer time — milestones M1–M4</td><td>the main share</td></tr>
+            </tbody>
+          </table>
+          <p class="budget-note">
+            Fixed costs stay flat as users grow: agents share one universe snapshot, the credit budget
+            governor shares cache across all users, and the eval-first engine keeps LLM spend marginal.
+          </p>
+        </div>
+        <div class="grid grid-2 funding-points">
+          <article class="card reveal">
+            <h3>Shipped, not promised</h3>
+            <p>
+              Working web service, working Android app, a documented MIT engine, demo videos and
+              APKs — all built in six weeks during the Long Tail hackathon, December 2026.
+            </p>
+          </article>
+          <article class="card reveal">
+            <h3>Open source stays open</h3>
+            <p>
+              The engine is MIT-licensed today and stays that way. Grant outputs land as public
+              repositories with published limitations — the same honesty the products ship with.
+            </p>
+          </article>
+          <article class="card reveal">
+            <h3>Grows Solana usage</h3>
+            <p>
+              Every feature pulls users onto Solana rails: wallet sign-in, on-chain attestation,
+              holdings agents over Token-2022, and a native Seeker app for the mobile frontier.
+            </p>
+          </article>
+          <article class="card reveal">
+            <h3>Sustainable without a grant</h3>
+            <p>
+              Unit economics already support a Pro tier at $9–19/month with &gt;95% margin.
+              The grant accelerates the ecosystem merge — it doesn&rsquo;t subsidize its existence.
+            </p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HONESTY ============ -->
+  <section class="section container">
+    <div class="section-head reveal">
+      <p class="eyebrow">Honesty</p>
+      <h2>We publish our limitations.</h2>
+    </div>
+    <div class="grid grid-3">
+      <article class="card reveal">
+        <p>
+          Match scores measure <b>similarity to your query</b> — they are not a probability of
+          price increase, and the UI says so.
+        </p>
+      </article>
+      <article class="card reveal">
+        <p>
+          Historical outcomes cover pools that data providers currently return; dead or delisted pools
+          may be missing, so outcomes can be biased upward — that note ships in the product.
+        </p>
+      </article>
+      <article class="card reveal">
+        <p>
+          Attestations run on <b>devnet</b> today; mainnet is milestone M1, not something
+          we pretend is already live.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ CTA ============ -->
+  <section class="section cta-wrap">
+    <div class="cta reveal">
+      <h2>Stop screening. Start <span class="grad">describing</span>.</h2>
+      <p>
+        Try the web app, install Solana Surf on your phone, or read the engine&rsquo;s code —
+        it&rsquo;s all open source.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-solid btn-lg" href="app/">Open SolanaScope</a>
+        <a class="btn btn-outline btn-lg" href="https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.6/Solana-Surf-Demo6-arm64.apk" target="_blank" rel="noopener">Get Solana Surf</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-cols">
+      <div class="footer-brand">
+        <a class="brand" href="#top">
+          <img src="assets/favicon.svg" alt="" width="24" height="24">
+          <span>SolanaScope<em>ecosystem</em></span>
+        </a>
+        <p>
+          Behavioral search for Solana markets.
+          Built by <a href="https://github.com/NIkOS-0" target="_blank" rel="noopener">NIkOS-0</a>
+          during the CoinGecko &times; Superteam Long Tail hackathon, December 2026.
+        </p>
+      </div>
+      <nav class="footer-col" aria-label="Repositories">
+        <h4>Repositories</h4>
+        <a href="https://github.com/NIkOS-0/SolanaScope" target="_blank" rel="noopener">SolanaScope &middot; web</a>
+        <a href="https://github.com/NIkOS-0/SolanaSurf" target="_blank" rel="noopener">Solana Surf &middot; android</a>
+        <a href="https://github.com/NIkOS-0/sol-core" target="_blank" rel="noopener">sol-core &middot; engine</a>
+      </nav>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="app/">Open the app</a>
+        <a href="https://github.com/NIkOS-0/SolanaSurf/releases" target="_blank" rel="noopener">APK releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Ecosystem">
+        <h4>Ecosystem</h4>
+        <a href="#engine">The engine</a>
+        <a href="#solana">How Solana is used</a>
+        <a href="#roadmap">Roadmap &amp; funding</a>
+      </nav>
+    </div>
+    <div class="footer-legal">
+      <p>Market data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a>. Code under MIT.</p>
+      <p>Not financial advice. Nothing here is a recommendation to buy or sell anything.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>
