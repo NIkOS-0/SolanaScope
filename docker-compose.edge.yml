@@ -2,31 +2,19 @@
 # Usage: docker compose -f docker-compose.yml -f docker-compose.edge.yml up -d
 #
 # - caddy is disabled (only runs with --profile standalone)
-# - landing, web and backend are published on localhost ports for the shared edge proxy:
+# - web and backend are published on localhost ports for the shared edge proxy:
 #     <domain> {
-#         redir /app /app/ 308
-#         handle_path /app/* {
-#             reverse_proxy 127.0.0.1:18090
-#         }
 #         handle /api/* {
 #             reverse_proxy 127.0.0.1:18091
 #             flush_interval -1
 #         }
 #         handle {
-#             reverse_proxy 127.0.0.1:18092
+#             reverse_proxy 127.0.0.1:18090
 #         }
 #     }
 services:
   caddy:
     profiles: ["standalone"]
-
-  landing:
-    image: nginx:1.27-alpine
-    restart: unless-stopped
-    volumes:
-      - ./landing:/usr/share/nginx/html:ro
-    ports:
-      - "127.0.0.1:${LANDING_HOST_PORT:-18092}:80"
 
   web:
     ports:

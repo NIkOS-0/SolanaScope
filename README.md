@@ -16,7 +16,7 @@ Then you can open any match and inspect the pool with a live candlestick chart.
 
 ## Quick start for judges
 
-1. [Open SolanaScope](https://solana-scope.45-80-208-88.sslip.io/app/). Choose **Create account**, confirm your email, then sign in. You don't need a wallet or your own API keys.
+1. [Open SolanaScope](https://solana-scope.45-80-208-88.sslip.io). Choose **Create account**, confirm your email, then sign in. You don't need a wallet or your own API keys.
 2. Choose the example “Find a pool newer than 300 hours with liquidity above $10k.” Then click **Search**.
 3. Compare each threshold with the observed value on a match card. Click the card and switch between **1h** and **15m** in the pool inspector to see how the chart changes.
 4. Expand **Run details** below the results to see how many pools passed each stage.
@@ -110,8 +110,7 @@ Three services plus the engine library and Supabase:
 Browser
   │  HTTPS (one origin)
   ▼
-Caddy ── /            ──► landing/ (static Scope Ecosystem site)
-      ├─ /app/*       ──► web   (static Vite build served by nginx)
+Caddy ── /            ──► web   (static Vite build served by nginx)
       └─ /api/*       ──► backend (FastAPI, package "lens")  :8000
                              │  X-Service-Token
                              ├──► agents (@mozaik-ai/core, Express)  :8787  (internal only)
@@ -373,8 +372,8 @@ Run the commands for each service in a separate terminal starting at the reposit
 - Create a project and copy `DATABASE_URL` (Session pooler), `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
   `SUPABASE_SERVICE_ROLE_KEY`.
 - Authentication → Email provider: enabled, "Confirm email" on if you want verification emails.
-- Authentication → URL Configuration: `Site URL = http://localhost:5173/app/`, add
-  `http://localhost:5173/app/**` (including `/app/reset`) to Redirect URLs.
+- Authentication → URL Configuration: `Site URL = http://localhost:5173`, add
+  `http://localhost:5173/**` (and `/reset`) to Redirect URLs.
 
 ### 2. Backend
 
@@ -401,7 +400,7 @@ npm run dev              # http://localhost:8787
 ```bash
 cd web
 npm install
-npm run dev              # http://localhost:5173/app/ (proxies /api to :8000)
+npm run dev              # http://localhost:5173 (proxies /api to :8000)
 ```
 
 #### Mock mode
@@ -414,7 +413,7 @@ npm install
 VITE_MOCK=1 npm run dev
 ```
 
-Open [localhost:5173/app/](http://localhost:5173/app/). Create an account if needed, confirm your email if prompted, then sign in. The **Mock data** badge appears after sign-in. Every search returns the same two sample matches, STRN and FUNNY, regardless of the prompt. Restart Vite without `VITE_MOCK` to use the agents again.
+Open [localhost:5173](http://localhost:5173). Create an account if needed, confirm your email if prompted, then sign in. The **Mock data** badge appears after sign-in. Every search returns the same two sample matches, STRN and FUNNY, regardless of the prompt. Restart Vite without `VITE_MOCK` to use the agents again.
 
 ### Smoke checks
 
@@ -422,7 +421,7 @@ Check the backend in either mode with `curl -s localhost:8000/api/v1/healthz`. E
 
 For the full stack, also run `curl -s localhost:8787/healthz` to check the agents service.
 
-Open http://localhost:5173/app/, sign in and try the [sample search](#quick-start-for-judges).
+Open http://localhost:5173, sign in and try the [sample search](#quick-start-for-judges).
 
 Live market data: set `DATA_PROVIDER=coingecko` in `backend/.env` (the CoinGecko key stays server-side).
 The default `fixture` provider replays the recorded snapshot in `sol-core/fixtures/` and makes no network calls.
@@ -505,7 +504,7 @@ docker compose up -d --build         # backend runs alembic upgrade head on star
 
 Compose services (see `docker-compose.yml`):
 
-- `caddy` — publishes 80/443, terminates TLS (automatic certificates), serves `landing/` at `/`, routes `/app/*` to `web` and proxies
+- `caddy` — publishes 80/443, terminates TLS (automatic certificates), serves the web build and proxies
   `/api/*` to the backend with SSE unbuffered (`flush_interval -1`). `Caddyfile` in the repo root.
 - `web` — nginx serving the Vite build (`web/Dockerfile`, `web/nginx.conf`).
 - `backend` — `backend/Dockerfile`; installs `sol-core` from the git tag (override with `SOL_CORE_SPEC`);
@@ -517,7 +516,7 @@ Before going live:
 - `DATABASE_URL` must be the Supabase **pooler** string: the direct host `db.<ref>.supabase.co` is
   IPv6-only and unreachable from the Docker bridge network (Session pooler :5432; for transaction pooler
   :6543 append `?prepare_threshold=0`).
-- `DOMAIN`, `CORS_ORIGINS=https://<domain>`; set `SITE_URL` to `https://<domain>/app/` and allow `https://<domain>/app/reset` in
+- `DOMAIN`, `CORS_ORIGINS=https://<domain>`; set `SITE_URL`/Redirect URLs (`https://<domain>/reset`) in
   Supabase; configure SMTP in Supabase for reliable confirmation/reset emails.
 - Generate long random `SERVICE_TOKEN`, `SESSION_SECRET` (`openssl rand -hex 32`).
 - Keep `agents` unpublished; the backend is its only client.
@@ -535,22 +534,18 @@ docker compose -f docker-compose.yml -f docker-compose.edge.yml up -d
 ```
 
 - `caddy` is disabled (it only runs with `--profile standalone`).
-- `web` is published on `127.0.0.1:18090`, `backend` on `127.0.0.1:18091` and `landing` on `127.0.0.1:18092`
-  (`WEB_HOST_PORT`, `BACKEND_HOST_PORT` and `LANDING_HOST_PORT` override them).
+- `web` is published on `127.0.0.1:18090` and `backend` on `127.0.0.1:18091`
+  (`WEB_HOST_PORT` / `BACKEND_HOST_PORT` override them).
 - Add a site to the existing proxy, e.g. for Caddy:
 
   ```
   solana-scope.example.sslip.io {
-      redir /app /app/ 308
-      handle_path /app/* {
-          reverse_proxy 127.0.0.1:18090
-      }
       handle /api/* {
           reverse_proxy 127.0.0.1:18091
           # flush_interval -1 keeps the chat SSE stream unbuffered
       }
       handle {
-          reverse_proxy 127.0.0.1:18092
+          reverse_proxy 127.0.0.1:18090
       }
   }
   ```
