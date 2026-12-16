@@ -21,6 +21,28 @@ const dictionary = {
   watch: "Watch demo|Смотреть демо|Pogledaj demo|Demo ansehen|观看演示",
   scroll:
     "Scroll to explore|К продуктам|Istraži proizvode|Mehr entdecken|向下探索",
+  problem: "Problem|Проблема|Problem|Problem|问题",
+  problemTitle:
+    "The problem we solve|Какую проблему мы решаем|Problem koji rešavamo|Das Problem, das wir lösen|我们解决的问题",
+  how: "How we solve it|Как мы это решаем|Kako to rešavamo|So lösen wir es|我们的解法",
+  p0:
+    "Numbers, not behavior|Числа вместо поведения|Brojevi umesto ponašanja|Zahlen statt Verhalten|数字，而非行为",
+  pd0:
+    "Screeners show static snapshots. They can’t express “volume tripled while the price held still” — the long tail moves faster than you can check tabs.|Скринеры показывают статичные снимки и не умеют выражать «объём вырос втрое, а цена стоит» — длинный хвост движется быстрее, чем вы переключаете вкладки.|Skrineri pokazuju statičke snimke i ne umeju da izraze „obim je porastao tri puta, a cena stoji“ — dugačak rep se kreće brže nego što možete da proveravate kartice.|Screener zeigen statische Snapshots. „Dreifaches Volumen bei stabilem Kurs“ drücken sie nicht aus — der Long Tail bewegt sich schneller als Ihre Tabs.|筛选器只显示静态快照，无法表达“交易量翻三倍而价格不动”——长尾市场的变化比你切换标签页更快。",
+  s0:
+    "Describe what a token should be doing in plain language. The engine turns it into rules, checks every pool and shows the evidence for each match.|Опишите словами, что токен должен делать. Движок превратит это в правила, проверит каждый пул и покажет доказательства по каждому совпадению.|Opišite rečima šta token treba da radi. Mehanizam to pretvara u pravila, proverava svaki pul i pokazuje dokaze za svako poklapanje.|Beschreiben Sie in Worten, was ein Token tun soll. Die Engine übersetzt es in Regeln, prüft jeden Pool und zeigt die Belege für jeden Treffer.|用日常语言描述代币应有的行为。引擎将其转为规则，逐池验证，并为每个匹配结果展示依据。",
+  p1:
+    "Findings without proof|Находки без доказательств|Nalazi bez dokaza|Ergebnisse ohne Nachweis|无法验证的结论",
+  pd1:
+    "A shared insight is just a screenshot — anyone could have edited it after the fact, and readers have no way to check.|Поделиться находкой — значит показать картинку, которую могли отредактировать задним числом, и у читателя нет способа это проверить.|Podeljen uvid je samo slika koja je mogla biti izmenjena naknadno, a čitalac nema način da je proveri.|Ein geteiltes Insight ist nur ein Screenshot — nachträglich bearbeitet, ohne Chance auf Prüfung.|分享出来的洞察只是一张截图——可能被事后修改，读者无从验证。",
+  s1:
+    "SolanaScope hashes each finding and lets the author attest it on Solana. The share page shows the on-chain stamp; anyone can recompute the hash.|SolanaScope хеширует каждую находку и позволяет автору подтвердить её в Solana. На странице публикации виден ончейн-отпечаток, и любой может пересчитать хеш.|SolanaScope hešira svaki nalaz i omogućava autoru da ga potvrdi na Solani. Stranica objave prikazuje on-chain pečat i svako može preračunati heš.|SolanaScope hasht jedes Ergebnis und lässt den Autor es auf Solana bezeugen. Die Share-Seite zeigt den On-Chain-Stempel, jeder kann den Hash neu berechnen.|SolanaScope 为每个发现计算哈希，作者可在 Solana 链上公证。分享页面会显示链上印记，任何人都可以重新计算哈希。",
+  p2:
+    "Nothing watches for you|Ничто не следит за вами|Ništa ne pazi umesto vas|Nichts wacht für Sie|没人替你盯盘",
+  pd2:
+    "On mobile there is no way to re-run your search in the background and ping you when a new pool starts matching.|На телефоне нельзя запустить свой поиск в фоне и получить уведомление, когда новый пул начнёт ему соответствовать.|Na telefonu nije moguće pokrenuti pretragu u pozadini i dobiti obaveštenje kada novi pul počne da odgovara.|Auf dem Handy gibt es keine Suche im Hintergrund, die meldet, wenn ein neuer Pool passt.|在手机上无法让搜索在后台持续运行，并在新池子匹配时提醒你。",
+  s2:
+    "Save the search as an agent in Solana Surf. It re-checks every 5, 15 or 60 minutes and sends a push when something new matches.|Сохраните поиск как агента в Solana Surf. Он перепроверяет каждые 5, 15 или 60 минут и присылает push, когда появится новое совпадение.|Sačuvajte pretragu kao agenta u Solana Surf. On proverava na svakih 5, 15 ili 60 minuta i šalje obaveštenje kada se pojavi novo poklapanje.|Speichern Sie die Suche als Agenten in Solana Surf. Er prüft alle 5, 15 oder 60 Minuten und meldet neue Treffer.|在 Solana Surf 中将搜索保存为代理，每 5、15 或 60 分钟复查一次，出现新匹配即推送提醒。",
   one: "One engine, two products|Один движок, два продукта|Jedan mehanizam, dva proizvoda|Eine Engine, zwei Produkte|一个引擎，两款产品",
   scope:
     "Ask for pools where volume tripled while price held steady. See which pools match and how each one passed your filters.|Найдите пулы, где объём вырос втрое, а цена почти не изменилась. Посмотрите, как каждый пул прошёл ваши фильтры.|Pronađite pulove u kojima je obim porastao tri puta dok je cena mirovala. Proverite kako je svaki pul prošao vaše filtere.|Finden Sie Pools mit dreifachem Volumen bei stabilem Kurs. Prüfen Sie für jeden Treffer, wie er Ihre Kriterien erfüllt.|查找交易量增长至三倍而价格基本持平的池子，逐一查看各项筛选条件的匹配结果。",
@@ -62,9 +84,11 @@ const dictionary = {
   r1: "Public Surf launch with remote alerts and Seeker-specific agent limits.|Публичный выпуск Surf с push-уведомлениями и лимитами агентов для Seeker.|Javno izdanje aplikacije Surf sa obaveštenjima i limitima agenata za Seeker.|Öffentlicher Start von Surf mit Push-Mitteilungen und eigenen Agentenlimits für Seeker.|公开发布 Surf，支持远程提醒和 Seeker 专属代理限额。",
   r2: "Turn a web search into a mobile agent and open its alerts on the web.|Превращайте веб-поиск в мобильного агента и открывайте его уведомления в браузере.|Pretvorite veb pretragu u mobilnog agenta i otvorite obaveštenja na vebu.|Aus einer Websuche wird ein mobiler Agent. Seine Meldungen öffnen Sie im Browser.|将网页搜索转为移动代理，在网页端打开提醒。",
   r3: "Public API, more chart patterns and multilingual queries.|Открытый API, новые паттерны и запросы на разных языках.|Javni API, više obrazaca i višejezični upiti.|Öffentliche API, mehr Chartmuster und mehrsprachige Suchanfragen.|开放 API、更多图表形态及多语言查询。",
-  cost: "Six-month budget|Бюджет на полгода|Budžet za šest meseci|Budget für sechs Monate|六个月预算",
+  cost: "Grant budget · six months|Бюджет гранта на полгода|Budžet granta za šest meseci|Grant-Budget für sechs Monate|六个月资助预算",
   estimate:
     "Estimated cost per search is $0.004. A 100-user pilot costs about $190–240 per month to run.|Один поиск стоит около $0,004. Для пилота на 100 пользователей потребуется примерно $190–240 в месяц.|Procena je 0,004 USD po pretrazi i 190–240 USD mesečno za pilot sa 100 korisnika.|Eine Suche kostet geschätzt 0,004 USD. Ein Pilot mit 100 Nutzern kostet rund 190–240 USD pro Monat.|每次搜索成本约为 0.004 美元，100 人试点每月约需 190 至 240 美元。",
+  grant:
+    "Today SolanaScope and Solana Surf run as two independent products on one shared engine. This budget backs our Solana grant application: it funds milestones M1–M4 to merge them into a single ecosystem — one account, a web search that becomes a mobile agent, alerts that open on the web. Development is the main share.|Сегодня SolanaScope и Solana Surf работают как два независимых продукта на одном движке. Этот бюджет обосновывает нашу заявку на грант Solana: он закрывает милстоуны M1–M4 по слиянию в единую экосистему — общий аккаунт, веб-поиск, превращающийся в мобильного агента, уведомления, открывающиеся в браузере. Основная доля — разработка.|Danas SolanaScope i Solana Surf rade kao dva nezavisna proizvoda na jednom zajedničkom mehanizmu. Ovaj budžet podržava našu aplikaciju za Solana grant: finansira miljokaze M1–M4 da ih spojimo u jedinstven ekosistem — jedan nalog, veb pretraga koja postaje mobilni agent, obaveštenja koja se otvaraju na vebu. Razvoj je glavni deo.|Heute laufen SolanaScope und Solana Surf als zwei eigenständige Produkte auf einer gemeinsamen Engine. Dieses Budget untermauert unseren Solana-Grant-Antrag: Es finanziert die Meilensteine M1–M4 zur Zusammenführung in ein Ökosystem — ein Konto, eine Websuche wird zum mobilen Agenten, Meldungen öffnen sich im Web. Der Hauptanteil ist die Entwicklung.|目前 SolanaScope 与 Solana Surf 是基于同一引擎的两个独立产品。这份预算支撑我们的 Solana 资助申请：用于完成 M1–M4 里程碑，将两者合并为一个生态系统——统一账户、网页搜索可转为移动代理、提醒可在网页端打开。主要部分是研发投入。",
   b1: "Infrastructure|Инфраструктура|Infrastruktura|Infrastruktur|基础设施",
   b3: "LLM reserve|Резерв на LLM|Rezerva za LLM|LLM-Reserve|大模型预算",
   b4: "Security review|Аудит безопасности|Bezbednosna provera|Sicherheitsprüfung|安全审计",

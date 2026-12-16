@@ -111,7 +111,7 @@ function translate(n) {
       }),
   );
   example(step);
-  $(".grid").innerHTML = [
+  $("#solana .grid").innerHTML = [
     "SPL / Token-2022",
     "Mobile Wallet Adapter",
     "Solana Seeker",
@@ -131,7 +131,7 @@ function translate(n) {
         "</p></section>",
     )
     .join("");
-  $(".rows").innerHTML = [0, 1, 2, 3]
+  $("#roadmap .rows").innerHTML = [0, 1, 2, 3]
     .map(
       (i) =>
         "<details " +
@@ -145,7 +145,7 @@ function translate(n) {
         "</p></details>",
     )
     .join("");
-  $(".budget").innerHTML = [
+  $("#funding .budget").innerHTML = [
     "CoinGecko Analyst",
     t("b1"),
     "Solana RPC · Helius",

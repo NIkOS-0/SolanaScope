@@ -233,7 +233,7 @@ h1 em > span {
   border-radius: 22px;
   overflow: hidden;
   background: var(--panel);
-  box-shadow: 0 16px 60px #09091012;
+  box-shadow: 0 16px 60px #0b0f1412;
 }
 #surf .show {
   --tone: #70d8be;
@@ -241,12 +241,20 @@ h1 em > span {
 :root[data-theme="light"] #surf .show {
   --tone: #146852;
 }
+/* The Scope product mark leans purple on the brand sheet;
+   give its transport the matching purple instead of the page accent. */
+#scope .show {
+  --tone: #b49aff;
+}
+:root[data-theme="light"] #scope .show {
+  --tone: #6040c9;
+}
 .screen,
 .preview {
   display: block;
   width: 100%;
   aspect-ratio: 16/9;
-  background: #090910;
+  background: #0b0f14;
 }
 .screen:focus-visible {
   outline-offset: -4px;
@@ -335,14 +343,14 @@ dialog {
   color: var(--text);
 }
 dialog::backdrop {
-  background: #080916da;
+  background: #04100cda;
   backdrop-filter: blur(9px);
 }
 dialog video {
   display: block;
   aspect-ratio: 16/9;
   width: 100%;
-  background: #080910;
+  background: #0a1210;
 }
 .film-error {
   padding: 20px;
