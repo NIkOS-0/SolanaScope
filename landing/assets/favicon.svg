@@ -1,14 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#14F195"/>
-      <stop offset="1" stop-color="#9945FF"/>
+    <linearGradient id="iris" x1="4" y1="5" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#70ddc8"/><stop offset=".48" stop-color="#9e9afa"/><stop offset="1" stop-color="#8060e0"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="14" fill="#0b0f14"/>
-  <g fill="none" stroke="url(#g)" stroke-width="3" stroke-linecap="round">
-    <circle cx="32" cy="32" r="17"/>
-    <path d="M32 6v9M32 49v9M6 32h9M49 32h9"/>
-    <circle cx="32" cy="32" r="4" fill="url(#g)" stroke="none"/>
+  <g stroke="url(#iris)" stroke-width="3.3">
+    <ellipse cx="24" cy="24" rx="10.5" ry="21"/>
+    <ellipse cx="24" cy="24" rx="10.5" ry="21" transform="rotate(60 24 24)"/>
+    <ellipse cx="24" cy="24" rx="10.5" ry="21" transform="rotate(120 24 24)"/>
   </g>
+  <circle cx="24" cy="24" r="4.7" fill="url(#iris)"/>
 </svg>

@@ -50,7 +50,7 @@ const mat = new T.ShaderMaterial({
  col+=.09*vec3(.48,.42,1.)*sin(z*190.);
  }
  col+=vec3(.0,.22,.43)*strip(u,.44,.097);col+=rim*vec3(.49,.48,.89);
- col=mix(col,col.bgr*vec3(.32,1.38,1.35)+vec3(.03,.28,.42),liquid);
+ col=mix(col,col.bgr*vec3(.32,1.38,1.35)+vec3(.03,.28,.42),liquid*.38);
  col+=.02*(hash(gl_FragCoord.xy)-.5);
  gl_FragColor=vec4(col,1.);}`,
 });
@@ -141,7 +141,7 @@ function burst() {
       .applyMatrix4(m.matrix);
     v.toArray(points, i);
     for (let j = i; j < i + 3; j++)
-      vel[j] = points[j] * 0.52 + (Math.random() - 0.5) * 3;
+      vel[j] = points[j] * 0.17 + (Math.random() - 0.5) * 1.05;
   }
 }
 function show(n) {
@@ -152,18 +152,11 @@ function show(n) {
   } else {
     burst();
     start = performance.now();
-    vx = 0.042;
+    vx = 0.006;
   }
   wake();
 }
 host.addEventListener("shape", (e) => show(e.detail));
-let travel = 0,
-  departure = 0,
-  arrival,
-  impulse = 0;
-host.addEventListener("travel", (e) => {
-  travel = e.detail;
-});
 function wake() {
   if (!raf && visible && !document.hidden) raf = requestAnimationFrame(draw);
 }
@@ -177,13 +170,8 @@ function draw(now) {
     return;
   }
   last = now;
-  arrival ??= now;
-  // Each blade settles a few frames after the previous one. Scroll pulls them apart.
-  const age = still ? 2 : (now - arrival) / 1000;
-  departure = still ? 0 : departure + (travel - departure) * (1 - 0.86 ** dt);
-  impulse = still ? 0 : impulse * 0.925 ** dt;
-  seconds += still ? 0 : dt / 60;
-  const q = start < 0 ? 1 : Math.min(1, (now - start) / 930);
+  seconds += still ? 0 : dt / 165;
+  const q = start < 0 ? 1 : Math.min(1, (now - start) / 1450);
   const m = q === 1 ? 0 : Math.pow(Math.sin(q * Math.PI), 2);
   if (q >= 0.5) current = goal;
   if (q >= 1) start = -1;
@@ -193,7 +181,7 @@ function draw(now) {
     for (let i = 0; i < points.length; i++)
       pos.array[i] = points[i] + vel[i] * m;
     pos.needsUpdate = true;
-    cloud.material.opacity = m;
+    cloud.material.opacity = m * 0.55;
   }
   objects.forEach((o, i) => (o.visible = i === current));
   mat.uniforms.kind.value = current;
@@ -210,35 +198,25 @@ function draw(now) {
     }
   }
   root.rotation.set(
-    0.32 + pitch + dy * 0.22 + 0.085 * Math.sin(seconds * 0.58),
-    -0.52 + spin + dx * 0.4 + 0.13 * Math.sin(seconds * 0.44) + departure * 1.1,
-    -0.16 + 0.045 * Math.cos(seconds * 0.53) - 0.46 * departure,
+    0.32 + pitch + dy * 0.09 + 0.085 * Math.sin(seconds * 0.58),
+    -0.52 + spin + dx * 0.17 + 0.13 * Math.sin(seconds * 0.44),
+    -0.16 + 0.045 * Math.cos(seconds * 0.53),
   );
-  root.scale.setScalar(1 - 0.23 * departure - 0.13 * impulse);
-  root.position.y = Math.sin(seconds * 1.1) * 0.085;
+  root.position.y = Math.sin(seconds * 1.1) * 0.043;
   objects[0].children.forEach((o, i) => {
-    const t = Math.min(1, Math.max(0, age - 0.095 * i));
-    const wind = (1 - t) ** 3 * Math.cos(5.8 * t);
-    const release = wind + departure + impulse * 0.38;
-    o.rotation.y = (i % 2 ? 1 : -1) * 1.48 * release;
-    o.position.x = (i % 2 ? 1 : -1) * 0.95 * release;
-    o.position.z = (1 - i) * release * 0.8;
-    o.position.y =
-      (1 - i) *
-      (1.14 + Math.sin(seconds * 1.5) * 0.052 + m * 0.25 + 0.74 * release);
+    o.position.y = (1 - i) * (1.14 + Math.sin(seconds * 1.2) * 0.024 + m * 0.1);
   });
   objects[1].rotation.z = seconds * 0.26;
   objects[2].rotation.y = seconds * 0.43;
   objects[2].children.forEach((ring, i) => {
-    ring.rotation.x =
-      0.23 * Math.sin(seconds * 1.6 + i * 0.42) + departure * i * 0.24;
+    ring.rotation.x = 0.23 * Math.sin(seconds * 1.6 + i * 0.42);
   });
   moons.forEach(([o, x, y], i) => {
-    const phase = seconds * 0.78 + i * 2.4 + departure * 3;
-    const radius = 0.21 + impulse * 0.29;
+    const phase = seconds * 0.78 + i * 2.4;
+    const radius = 0.14;
     o.position.x = x + dx * 0.18 + radius * Math.sin(phase);
     o.position.y = y + radius * Math.cos(phase) - dy * 0.13;
-    o.scale.setScalar(0.93 + 0.13 * Math.sin(phase) + impulse * 0.2);
+    o.scale.setScalar(0.93 + 0.13 * Math.sin(phase));
   });
   renderer.render(scene, cam);
   host.classList.add("ready");
@@ -261,8 +239,8 @@ host.onpointermove = (e) => {
   dy = y - 0.5;
   mat.uniforms.pointer.value.set(x, 1 - y);
   if (drag) {
-    vx = (e.clientX - drag.x) * 0.003;
-    vy = (e.clientY - drag.y) * 0.002;
+    vx = (e.clientX - drag.x) * 0.0016;
+    vy = (e.clientY - drag.y) * 0.0012;
     drag.x = e.clientX;
     drag.y = e.clientY;
     spin += vx;
@@ -271,11 +249,10 @@ host.onpointermove = (e) => {
 };
 host.onpointerdown = (e) => {
   if (!reduced.matches) {
-    impulse = 1;
     drag = { x: e.clientX, y: e.clientY };
     host.setPointerCapture(e.pointerId);
-    vx = 0.082;
-    vy = -0.025;
+    vx = 0.013;
+    vy = -0.003;
   }
 };
 host.onlostpointercapture = () => (drag = null);

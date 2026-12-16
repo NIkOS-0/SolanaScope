@@ -165,16 +165,20 @@ footer,
   scale: 0 1;
   background: var(--accent);
 }
+.logo img {
+  width: 36px;
+  height: 36px;
+}
 .logo {
-  font-size: 22px;
-  letter-spacing: -0.065em;
-  font-weight: 660;
+  white-space: nowrap;
+  font-size: 21px;
+  letter-spacing: -0.055em;
+  font-weight: 640;
   gap: 10px;
 }
-.logo svg {
-  width: 34px;
-  height: 34px;
-  color: var(--accent);
+.logo .ecosystem {
+  font-weight: 460;
+  color: var(--muted);
 }
 nav,
 .tools,
@@ -257,7 +261,7 @@ nav a.active {
 }
 .primary:hover {
   box-shadow: 0 5px 35px #936bff48;
-  transform: translateY(-3px);
+  transform: translateY(-1px);
   color: var(--btntext);
 }
 .btn svg {
@@ -281,7 +285,7 @@ nav a.active {
 }
 .outline:hover {
   background: var(--panel);
-  transform: translateY(-3px);
+  transform: translateY(-1px);
 }
 .outline svg {
   width: 17px;
@@ -316,33 +320,15 @@ nav a.active {
   z-index: 2;
   pointer-events: none;
 }
-.intro > * {
-  animation: enter 0.9s cubic-bezier(0.19, 1, 0.22, 1) backwards;
-}
-.intro h1 {
-  animation-delay: 0.06s;
-}
-.intro p {
-  animation-delay: 0.13s;
-}
 .intro .actions {
-  animation-delay: 0.19s;
   pointer-events: auto;
   width: fit-content;
-}
-@keyframes enter {
-  from {
-    opacity: 0;
-    transform: translateY(38px);
-    filter: blur(6px);
-  }
 }
 .eyebrow,
 .kicker,
 .cycling,
 .scroll,
 .termbar,
-.screen span,
 small,
 summary:after {
   font:
@@ -364,14 +350,6 @@ i {
   border-radius: 50%;
   display: inline-block;
   box-shadow: 0 0 12px var(--accent);
-  animation: pulse 3s ease-in-out infinite;
-}
-@keyframes pulse {
-  50% {
-    box-shadow:
-      0 0 0 6px var(--wash),
-      0 0 18px var(--accent);
-  }
 }
 h1,
 h2,
@@ -587,73 +565,6 @@ h3 {
 .product + .product .copy {
   grid-area: 1/1;
 }
-.show {
-  border-radius: 30px;
-  background: radial-gradient(
-    ellipse at 60% 120%,
-    #8466fc,
-    #352f68 60%,
-    #191737
-  );
-  aspect-ratio: 1.2;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  perspective: 1100px;
-}
-.screen {
-  width: 86%;
-  transform: rotateX(var(--rx, 8deg)) rotateY(var(--ry, -15deg));
-  position: relative;
-  box-shadow: 0 28px 38px #0a061877;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid #aaaaff77;
-  transition: 0.25s;
-}
-.screen img {
-  display: block;
-  width: 100%;
-}
-.screen span {
-  position: absolute;
-  right: 5%;
-  bottom: 7%;
-  padding: 10px 15px;
-  background: white;
-  border-radius: 22px;
-  color: #131421;
-}
-.phones {
-  background: radial-gradient(
-    ellipse at 40% 130%,
-    #72ffe0,
-    #144848 65%,
-    #0a262b
-  );
-  position: relative;
-}
-.phones img {
-  position: absolute;
-  width: 35%;
-  border-radius: 12%/5%;
-  box-shadow: 0 10px 45px #0009;
-  border: 4px solid #080911;
-  transform: rotateY(-21deg) translateX(-80%) rotate(-9deg);
-  transition: transform 0.65s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-.phones img:nth-child(2) {
-  transform: rotateY(21deg) translateX(80%) rotate(9deg);
-}
-.phones img:last-child {
-  transform: rotateX(var(--rx, 5deg)) rotateY(var(--ry, -6deg)) translateZ(40px);
-}
-.phones:hover img:first-child {
-  transform: translateX(-96%) rotate(-13deg);
-}
-.phones:hover img:nth-child(2) {
-  transform: translateX(96%) rotate(13deg);
-}
 .copy p + p {
   margin-top: 15px;
 }
@@ -739,7 +650,7 @@ h3 {
   transition: 0.6s;
 }
 .grid section:hover svg {
-  transform: rotateY(180deg) scale(1.13);
+  transform: translateY(-2px);
 }
 #roadmap {
   border-top: 1px solid var(--line);
@@ -783,7 +694,6 @@ summary small {
 }
 details p {
   margin: 22px 0 0;
-  animation: enter 0.45s;
 }
 .budget div {
   padding: 22px 0;
@@ -814,31 +724,6 @@ footer {
   justify-content: space-between;
   gap: 24px;
   flex-wrap: wrap;
-}
-dialog {
-  padding: 0;
-  border: none;
-  width: min(94vw, 1200px);
-  background: var(--bg);
-  border-radius: 20px;
-  overflow: visible;
-}
-dialog::backdrop {
-  background: #04040be8;
-  backdrop-filter: blur(12px);
-}
-video {
-  display: block;
-  width: 100%;
-  max-height: 84vh;
-  border-radius: 16px;
-}
-.close {
-  position: absolute;
-  bottom: 100%;
-  right: 0;
-  color: white;
-  font-size: 36px;
 }
 @media (max-width: 1150px) {
   nav {
@@ -901,8 +786,9 @@ video {
     font-size: 19px;
     gap: 6px;
   }
-  .logo svg {
-    width: 28px;
+  .logo img {
+    width: 30px;
+    height: 30px;
   }
   .stage {
     display: block;
@@ -965,9 +851,6 @@ video {
   .product + .product .copy {
     grid-area: auto;
   }
-  .show {
-    aspect-ratio: 1.36;
-  }
   .split > div:first-child {
     position: static;
   }
@@ -1003,9 +886,6 @@ video {
   }
   footer {
     justify-content: flex-start;
-  }
-  .phones img {
-    width: 31%;
   }
 }
 @media (max-width: 540px) {
@@ -1071,10 +951,13 @@ video {
     transition: none !important;
   }
 }
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
+::view-transition-group(root) {
+  animation-duration: 0.46s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root) {
+    animation: none;
+  }
 }
 :root[data-theme="light"] em {
   background-image: linear-gradient(112deg, #5132bc, #6140c7, #3259b0);
@@ -1106,7 +989,7 @@ video {
   inset: -1px 0 auto;
   background: var(--accent);
   transform-origin: left;
-  animation: fill-line 2.9s linear;
+  animation: fill-line 4.6s linear;
 }
 @keyframes fill-line {
   from {
@@ -1115,18 +998,4 @@ video {
   to {
     transform: scaleX(1);
   }
-}
-svg.trace {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  pointer-events: none;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2px;
-}
-.trace path {
-  stroke-dasharray: 1 1;
 }

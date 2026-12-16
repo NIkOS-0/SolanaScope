@@ -38,7 +38,7 @@ $("#run").onclick = () => {
   timer = setInterval(() => {
     example(step + 1);
     if (step === 3) stopExample();
-  }, 2900);
+  }, 4600);
 };
 function example(n) {
   step = n;
@@ -55,17 +55,17 @@ function example(n) {
   if (!motion.matches)
     $("#example").animate(
       [
-        { transform: "translateY(12px)", opacity: 0 },
+        { transform: "translateY(4px)", opacity: 0 },
         { transform: "none", opacity: 1 },
       ],
-      { duration: 360 },
+      { duration: 520 },
     );
 }
 function translate(n) {
   lang = n;
   doc.lang = langs[n];
   save("scopeLang", langs[n]);
-  document.title = "SolanaScope — " + t("headline") + " " + t("accent");
+  document.title = "Scope Ecosystem — " + t("headline") + " " + t("accent");
   $("meta[name=description]").content = t("lead");
   all("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
   $("#lang span").textContent = langs[n].slice(0, 2).toUpperCase();
@@ -76,7 +76,6 @@ function translate(n) {
       $(id).title = labels[i];
     },
   );
-  $(".screen").setAttribute("aria-label", t("watch") + " · SolanaScope");
   $("#choices").innerHTML = names
     .map(
       (v, i) =>
@@ -212,31 +211,7 @@ $("#theme").onclick = (e) => {
     swap();
     return;
   }
-  const { clientX: x, clientY: y } = e;
-  const transition = document.startViewTransition(swap);
-  transition.ready
-    .then(() =>
-      doc.animate(
-        {
-          clipPath: [
-            "circle(0px at " + x + "px " + y + "px)",
-            "circle(" +
-              Math.hypot(innerWidth, innerHeight) +
-              "px at " +
-              x +
-              "px " +
-              y +
-              "px)",
-          ],
-        },
-        {
-          duration: 690,
-          easing: "cubic-bezier(.28,.74,.24,1)",
-          pseudoElement: "::view-transition-new(root)",
-        },
-      ),
-    )
-    .catch(() => {});
+  document.startViewTransition(swap);
 };
 function shape(delta) {
   form = (form + delta + 3) % 3;
@@ -259,19 +234,6 @@ $(".art").onkeydown = (e) => {
 $(".art").onclick = () => {
   if (!$(".art").classList.contains("ready")) shape(1);
 };
-const dialog = $("dialog"),
-  film = $("video");
-all("[data-film]").forEach(
-  (b) =>
-    (b.onclick = () => {
-      dialog.showModal();
-      film.play().catch(() => {});
-    }),
-);
-dialog.onclick = (e) => {
-  if (e.target === dialog || e.target.closest(".close")) dialog.close();
-};
-dialog.onclose = () => film.pause();
 const links = all("nav a");
 function scrollUpdate() {
   $(".progress").style.scale =
@@ -283,22 +245,6 @@ function scrollUpdate() {
 }
 addEventListener("scroll", scrollUpdate, { passive: true });
 scrollUpdate();
-all(".show,.art").forEach((box) => {
-  box.addEventListener("pointermove", (e) => {
-    if (motion.matches) return;
-    const b = box.getBoundingClientRect(),
-      x = (e.clientX - b.left) / b.width - 0.5,
-      y = (e.clientY - b.top) / b.height - 0.5;
-    for (const [k, v] of Object.entries({
-      rx: -20 * y + "deg",
-      ry: 28 * x + "deg",
-      mx: x * 40 + "px",
-      my: y * 40 + "px",
-    }))
-      box.style.setProperty("--" + k, v);
-  });
-  box.addEventListener("pointerleave", () => box.removeAttribute("style"));
-});
 function stars() {
   const c = $("#field"),
     ctx = c.getContext("2d"),
@@ -323,35 +269,6 @@ function stars() {
 }
 new ResizeObserver(stars).observe($(".hero"));
 stars();
-// Trace the path from the click to the next anchor as the page scrolls.
-all('a[href^="#"]').forEach((link) =>
-  link.addEventListener("click", (e) => {
-    if (motion.matches || !e.detail || e.ctrlKey || e.metaKey) return;
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const path = document.createElementNS(svg.namespaceURI, "path");
-    svg.classList.add("trace");
-    svg.setAttribute("aria-hidden", "true");
-    const x = e.clientX,
-      y = e.clientY,
-      end = $(link.hash).getBoundingClientRect().top < 0 ? 0 : innerHeight;
-    path.setAttribute(
-      "d",
-      `M${x} ${y} C ${x} ${(y + end) / 2} ${innerWidth * 0.05} ${(y + end) / 2} ${innerWidth * 0.05} ${end}`,
-    );
-    path.setAttribute("pathLength", "1");
-    svg.append(path);
-    document.body.append(svg);
-    const anim = path.animate(
-      [
-        { strokeDashoffset: 1, opacity: 0.9 },
-        { strokeDashoffset: 0, opacity: 0.72, offset: 0.6 },
-        { strokeDashoffset: -1, opacity: 0 },
-      ],
-      { duration: 780, easing: "ease-in-out" },
-    );
-    anim.onfinish = () => svg.remove();
-  }),
-);
 // The pre-rendered artwork and selector also work without WebGL.
 if (
   $("#gl").getContext("webgl2", {

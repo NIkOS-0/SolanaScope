@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>SolanaScope — Search Solana markets by behavior</title>
+    <title>Scope Ecosystem — Solana at your pace</title>
     <meta
       name="description"
       content="Search Solana pools with natural language, inspect the evidence and monitor price patterns with Solana Surf."
@@ -36,17 +36,20 @@
         <symbol id="moon" viewBox="0 0 24 24">
           <path d="M21 14A9.5 9.5 0 0 1 10 3a9.4 9.4 0 1 0 11 11Z" />
         </symbol>
-        <symbol id="brand" viewBox="0 0 42 42">
-          <circle cx="21" cy="21" r="15" stroke-width="3" />
-          <circle cx="21" cy="21" r="6" fill="currentColor" stroke="none" />
-          <path stroke-width="3" d="M21 1v9m0 22v9M1 21h9m22 0h9" />
+        <symbol id="play" viewBox="0 0 24 24">
+          <path d="M7 4L20 12L7 20Z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="pause" viewBox="0 0 24 24">
+          <path d="M8 5v14M16 5v14" stroke-width="3" />
         </symbol>
       </defs>
     </svg>
     <header>
       <div class="wrap bar">
         <a class="logo" href="#top"
-          ><svg><use href="#brand" /></svg>SolanaScope</a
+          ><img src="assets/favicon.svg" alt="" width="36" height="36" /><span
+            >Scope <span class="ecosystem">Ecosystem</span></span
+          ></a
         >
         <nav id="nav">
           <a href="#ecosystem" data-t="products"></a
@@ -88,12 +91,12 @@
           <div class="intro">
             <div class="eyebrow"><i></i><span data-t="tag"></span></div>
             <h1>
-              <span data-t="headline">Search Solana markets by</span>
-              <em data-t="accent">behavior.</em>
+              <span data-t="headline">Solana</span>
+              <em data-t="accent">at your pace.</em>
             </h1>
             <p data-t="lead">
-              Describe a market move or draw a price pattern. Find matching
-              pools and track them on the web or on Solana Seeker.
+              Find Solana pools by price and volume. Save your search in Solana
+              Surf and it keeps checking for matches while you’re away.
             </p>
             <div class="actions">
               <a class="btn primary" href="app/"
@@ -120,8 +123,6 @@
                   />
                 </defs>
                 <use href="#wave" opacity=".19" />
-                <use href="#wave" class="pulse-line" />
-                <use href="#wave" class="pulse-dot" />
               </svg>
               <div class="orbits"><b></b><b></b><b></b><b></b></div>
               <div class="backup"></div>
@@ -148,14 +149,30 @@
         <div class="kicker" data-t="products"></div>
         <h2 data-t="one"></h2>
         <article id="scope" class="product">
-          <div class="show desktop">
-            <button class="screen" data-film="scope">
-              <img
-                loading="lazy"
-                src="assets/scope.png"
-                alt="SolanaScope"
-              /><span>▶　00:34</span>
+          <div class="show">
+            <button class="screen" data-film="scope" aria-haspopup="dialog">
+              <video
+                class="preview"
+                data-preview="scope"
+                muted
+                playsinline
+                loop
+                preload="none"
+                poster="assets/scope-cover.webp"
+                aria-hidden="true"
+                tabindex="-1"
+              ></video>
             </button>
+            <div class="transport">
+              <button class="watch" data-film="scope" aria-haspopup="dialog">
+                <svg><use href="#play" /></svg><span data-t="watch"></span>
+              </button>
+              <div class="elapsed" aria-hidden="true"></div>
+              <span class="duration">00:34</span>
+              <button class="toggle-preview">
+                <svg><use href="#play" /></svg>
+              </button>
+            </div>
           </div>
           <div class="copy">
             <div class="kicker">01 / WEB</div>
@@ -172,20 +189,30 @@
           </div>
         </article>
         <article id="surf" class="product">
-          <div class="show phones">
-            <img
-              src="assets/surf-01-home.png"
-              alt="Explore"
-              loading="lazy"
-            /><img
-              src="assets/surf-04-results.png"
-              alt="Solana Surf"
-              loading="lazy"
-            /><img
-              src="assets/surf-02-draw.png"
-              alt="Solana Surf"
-              loading="lazy"
-            />
+          <div class="show">
+            <button class="screen" data-film="surf" aria-haspopup="dialog">
+              <video
+                class="preview"
+                data-preview="surf"
+                muted
+                playsinline
+                loop
+                preload="none"
+                poster="assets/surf-cover.webp"
+                aria-hidden="true"
+                tabindex="-1"
+              ></video>
+            </button>
+            <div class="transport">
+              <button class="watch" data-film="surf" aria-haspopup="dialog">
+                <svg><use href="#play" /></svg><span data-t="watch"></span>
+              </button>
+              <div class="elapsed" aria-hidden="true"></div>
+              <span class="duration">00:34</span>
+              <button class="toggle-preview">
+                <svg><use href="#play" /></svg>
+              </button>
+            </div>
           </div>
           <div class="copy">
             <div class="kicker">02 / ANDROID + SEEKER</div>
@@ -196,11 +223,7 @@
               <a
                 class="btn primary"
                 href="https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.6/Solana-Surf-Demo6-arm64.apk"
-                ><span data-t="apk"></span><svg><use href="#arrow" /></svg></a
-              ><a
-                class="link"
-                href="https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.6/solana-scope-surf-launch.mp4"
-                >▶　<span data-t="watch"></span
+                ><span data-t="apk"></span><svg><use href="#arrow" /></svg
               ></a>
             </div>
           </div>
@@ -268,24 +291,25 @@
     </main>
     <footer class="wrap">
       <a class="logo" href="#top"
-        ><svg><use href="#brand" /></svg>SolanaScope</a
+        ><img src="assets/favicon.svg" alt="" width="36" height="36" /><span
+          >Scope <span class="ecosystem">Ecosystem</span></span
+        ></a
       ><a href="https://github.com/NIkOS-0/SolanaScope">SolanaScope ↗</a
       ><a href="https://github.com/NIkOS-0/SolanaSurf">Solana Surf ↗</a
       ><a href="https://github.com/NIkOS-0/sol-core">sol-core ↗</a
       ><a href="https://www.coingecko.com/en/api" data-t="source"></a
       ><a href="https://github.com/NIkOS-0">NIkOS-0 · MIT</a>
     </footer>
-    <dialog>
-      <button class="close">×</button
-      ><video
-        src="assets/solana-scope-launch.mp4"
-        preload="none"
-        controls
-        playsinline
-      ></video>
+    <dialog aria-labelledby="film-title">
+      <div class="dialog-bar">
+        <span id="film-title"></span><button class="close">×</button>
+      </div>
+      <video preload="none" controls playsinline></video>
+      <p class="film-error" data-t="filmError" hidden></p>
     </dialog>
     <script src="copy.js"></script>
     <script src="app.js"></script>
+    <script src="films.js"></script>
     <script src="motion.js"></script>
   </body>
 </html>

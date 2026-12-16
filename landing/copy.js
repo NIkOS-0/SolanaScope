@@ -7,10 +7,16 @@ const dictionary = {
   run: "Run example|Запустить пример|Pokreni primer|Beispiel starten|运行示例",
   stop: "Stop|Остановить|Zaustavi|Stopp|停止",
   tag: "Solana research toolkit|Аналитика Solana|Analitika za Solanu|Solana-Analyse|Solana 分析工具",
-  headline:
-    "Search Solana markets by|Ищите токены Solana по|Pretražite Solanu po|Solana-Märkte nach|按市场行为",
-  accent: "behavior.|поведению.|ponašanju.|Verhalten filtern.|搜索 Solana",
-  lead: "Describe a market move or draw a price pattern. Find matching pools and track them on the web or on Solana Seeker.|Опишите движение рынка или нарисуйте график. Найдите подходящие пулы и следите за ними в браузере или на Solana Seeker.|Opišite kretanje tržišta ili nacrtajte obrazac cene. Pronađite odgovarajuće pulove i pratite ih na vebu ili na uređaju Solana Seeker.|Beschreiben Sie eine Marktbewegung oder zeichnen Sie einen Kursverlauf. Finden Sie passende Pools im Web oder auf dem Solana Seeker.|描述市场走势或画出价格形态，在网页或 Solana Seeker 上查找并跟踪匹配的流动性池。",
+  headline: "Solana|Solana|Solana|Solana|Solana",
+  accent:
+    "at your pace.|в вашем ритме.|u vašem ritmu.|in Ihrem Tempo.|按你的节奏探索",
+  lead: "Find Solana pools by price and volume. Save your search in Solana Surf and it keeps checking for matches while you’re away.|Находите пулы Solana по цене и объёму торгов. Сохраните поиск в Solana Surf, и приложение продолжит искать совпадения, даже когда вы его закроете.|Pronađite pulove na Solani prema ceni i obimu trgovanja. Sačuvajte pretragu u aplikaciji Solana Surf i ona će nastaviti da traži podudaranja dok se vi bavite drugim stvarima.|Finden Sie Solana-Pools nach Preis und Handelsvolumen. Speichern Sie Ihre Suche in Solana Surf. Die App sucht weiter nach Treffern, während Sie sich um andere Dinge kümmern.|按价格和交易量查找 Solana 流动性池。在 Solana Surf 中保存搜索后，即使你在忙别的事，应用也会继续查找符合条件的池子。",
+  pausePreview:
+    "Pause preview|Приостановить превью|Pauziraj pregled|Vorschau pausieren|暂停预览",
+  playPreview:
+    "Play preview|Запустить превью|Pokreni pregled|Vorschau starten|播放预览",
+  filmError:
+    "The video couldn’t load. Please try again.|Не удалось загрузить видео. Попробуйте ещё раз.|Video se nije učitao. Pokušajte ponovo.|Video konnte nicht geladen werden. Bitte erneut versuchen.|无法加载视频，请重试。",
   start:
     "Open SolanaScope|Открыть SolanaScope|Otvori SolanaScope|SolanaScope öffnen|打开 SolanaScope",
   watch: "Watch demo|Смотреть демо|Pogledaj demo|Demo ansehen|观看演示",
