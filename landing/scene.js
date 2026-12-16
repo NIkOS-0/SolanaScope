@@ -157,6 +157,11 @@ function show(n) {
   wake();
 }
 host.addEventListener("shape", (e) => show(e.detail));
+let openingTime,
+  travel = 0;
+host.addEventListener("travel", (e) => {
+  travel = e.detail;
+});
 function wake() {
   if (!raf && visible && !document.hidden) raf = requestAnimationFrame(draw);
 }
@@ -170,6 +175,9 @@ function draw(now) {
     return;
   }
   last = now;
+  openingTime ??= now;
+  const age = still ? 3 : (now - openingTime) / 1000;
+  const drift = still ? 0 : travel;
   seconds += still ? 0 : dt / 165;
   const q = start < 0 ? 1 : Math.min(1, (now - start) / 1450);
   const m = q === 1 ? 0 : Math.pow(Math.sin(q * Math.PI), 2);
@@ -199,12 +207,21 @@ function draw(now) {
   }
   root.rotation.set(
     0.32 + pitch + dy * 0.09 + 0.085 * Math.sin(seconds * 0.58),
-    -0.52 + spin + dx * 0.17 + 0.13 * Math.sin(seconds * 0.44),
-    -0.16 + 0.045 * Math.cos(seconds * 0.53),
+    -0.52 + spin + dx * 0.17 + 0.13 * Math.sin(seconds * 0.44) + 0.16 * drift,
+    -0.16 + 0.045 * Math.cos(seconds * 0.53) - 0.06 * drift,
   );
+  root.scale.setScalar(1 - 0.05 * drift);
   root.position.y = Math.sin(seconds * 1.1) * 0.043;
   objects[0].children.forEach((o, i) => {
-    o.position.y = (1 - i) * (1.14 + Math.sin(seconds * 1.2) * 0.024 + m * 0.1);
+    // The blades glide into alignment without overshooting their resting planes.
+    const t = Math.max(0, Math.min(1, (age - 0.125 * i) / 1.65));
+    const loosen = 1 - t * t * (3 - 2 * t) + drift * 0.52;
+    o.position.x = (i === 1 ? -0.19 : 0.12) * loosen;
+    o.rotation.y = (i === 1 ? -0.15 : 0.15) * loosen;
+    o.position.z = (1 - i) * 0.13 * loosen;
+    o.position.y =
+      (1 - i) *
+      (1.14 + Math.sin(seconds * 1.2) * 0.024 + m * 0.1 + 0.22 * loosen);
   });
   objects[1].rotation.z = seconds * 0.26;
   objects[2].rotation.y = seconds * 0.43;
@@ -212,7 +229,7 @@ function draw(now) {
     ring.rotation.x = 0.23 * Math.sin(seconds * 1.6 + i * 0.42);
   });
   moons.forEach(([o, x, y], i) => {
-    const phase = seconds * 0.78 + i * 2.4;
+    const phase = seconds * 0.78 + i * 2.4 + drift * 0.65;
     const radius = 0.14;
     o.position.x = x + dx * 0.18 + radius * Math.sin(phase);
     o.position.y = y + radius * Math.cos(phase) - dy * 0.13;
@@ -267,6 +284,7 @@ new IntersectionObserver(([e]) => {
 }).observe(host);
 document.addEventListener("visibilitychange", wake);
 reduced.addEventListener("change", () => {
+  openingTime = -3000;
   start = -1;
   current = goal;
   spin = pitch = dx = dy = vx = vy = 0;
