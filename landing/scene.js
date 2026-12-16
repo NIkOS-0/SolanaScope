@@ -157,6 +157,13 @@ function show(n) {
   wake();
 }
 host.addEventListener("shape", (e) => show(e.detail));
+let travel = 0,
+  departure = 0,
+  arrival,
+  impulse = 0;
+host.addEventListener("travel", (e) => {
+  travel = e.detail;
+});
 function wake() {
   if (!raf && visible && !document.hidden) raf = requestAnimationFrame(draw);
 }
@@ -170,6 +177,11 @@ function draw(now) {
     return;
   }
   last = now;
+  arrival ??= now;
+  // Each blade settles a few frames after the previous one. Scroll pulls them apart.
+  const age = still ? 2 : (now - arrival) / 1000;
+  departure = still ? 0 : departure + (travel - departure) * (1 - 0.86 ** dt);
+  impulse = still ? 0 : impulse * 0.925 ** dt;
   seconds += still ? 0 : dt / 60;
   const q = start < 0 ? 1 : Math.min(1, (now - start) / 930);
   const m = q === 1 ? 0 : Math.pow(Math.sin(q * Math.PI), 2);
@@ -199,19 +211,34 @@ function draw(now) {
   }
   root.rotation.set(
     0.32 + pitch + dy * 0.22 + 0.085 * Math.sin(seconds * 0.58),
-    -0.52 + spin + dx * 0.4 + 0.13 * Math.sin(seconds * 0.44),
-    -0.16 + 0.045 * Math.cos(seconds * 0.53),
+    -0.52 + spin + dx * 0.4 + 0.13 * Math.sin(seconds * 0.44) + departure * 1.1,
+    -0.16 + 0.045 * Math.cos(seconds * 0.53) - 0.46 * departure,
   );
+  root.scale.setScalar(1 - 0.23 * departure - 0.13 * impulse);
   root.position.y = Math.sin(seconds * 1.1) * 0.085;
   objects[0].children.forEach((o, i) => {
+    const t = Math.min(1, Math.max(0, age - 0.095 * i));
+    const wind = (1 - t) ** 3 * Math.cos(5.8 * t);
+    const release = wind + departure + impulse * 0.38;
+    o.rotation.y = (i % 2 ? 1 : -1) * 1.48 * release;
+    o.position.x = (i % 2 ? 1 : -1) * 0.95 * release;
+    o.position.z = (1 - i) * release * 0.8;
     o.position.y =
-      (1 - i) * (1.14 + Math.sin(seconds * 1.5) * 0.052 + m * 0.25);
+      (1 - i) *
+      (1.14 + Math.sin(seconds * 1.5) * 0.052 + m * 0.25 + 0.74 * release);
   });
   objects[1].rotation.z = seconds * 0.26;
   objects[2].rotation.y = seconds * 0.43;
+  objects[2].children.forEach((ring, i) => {
+    ring.rotation.x =
+      0.23 * Math.sin(seconds * 1.6 + i * 0.42) + departure * i * 0.24;
+  });
   moons.forEach(([o, x, y], i) => {
-    o.position.x = x + dx * 0.18 + 0.12 * Math.sin(seconds + i);
-    o.position.y = y + 0.17 * Math.cos(seconds * 0.75 + i * 3) - dy * 0.13;
+    const phase = seconds * 0.78 + i * 2.4 + departure * 3;
+    const radius = 0.21 + impulse * 0.29;
+    o.position.x = x + dx * 0.18 + radius * Math.sin(phase);
+    o.position.y = y + radius * Math.cos(phase) - dy * 0.13;
+    o.scale.setScalar(0.93 + 0.13 * Math.sin(phase) + impulse * 0.2);
   });
   renderer.render(scene, cam);
   host.classList.add("ready");
@@ -244,6 +271,7 @@ host.onpointermove = (e) => {
 };
 host.onpointerdown = (e) => {
   if (!reduced.matches) {
+    impulse = 1;
     drag = { x: e.clientX, y: e.clientY };
     host.setPointerCapture(e.pointerId);
     vx = 0.082;

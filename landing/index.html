@@ -10,6 +10,7 @@
     />
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="motion.css" />
     <script>
       try {
         document.documentElement.dataset.theme =
@@ -110,6 +111,18 @@
           </div>
           <div class="visual">
             <div class="art" tabindex="0" role="button">
+              <svg class="signal" viewBox="0 0 960 600" aria-hidden="true">
+                <defs>
+                  <path
+                    id="wave"
+                    pathLength="1"
+                    d="M0 415 60 402 91 367 120 383 144 348 167 366 192 347 220 356 242 320 265 329 280 308 309 341 350 326 384 276 402 307 429 285 470 327 523 230 543 268 576 251 604 278 653 238 679 244 707 201 728 232 751 225 765 246 779 238 807 268 835 236 848 249 870 221 904 227 936 183 960 191"
+                  />
+                </defs>
+                <use href="#wave" opacity=".19" />
+                <use href="#wave" class="pulse-line" />
+                <use href="#wave" class="pulse-dot" />
+              </svg>
               <div class="orbits"><b></b><b></b><b></b><b></b></div>
               <div class="backup"></div>
               <canvas id="gl"></canvas>
@@ -201,6 +214,7 @@
             <div class="steps"></div>
             <div class="terminal">
               <div class="termbar"><span>sol-core</span><i></i></div>
+              <div class="plot" aria-hidden="true"></div>
               <div id="example" aria-live="polite"></div>
               <div class="playback">
                 <small data-t="sample"></small
@@ -272,5 +286,6 @@
     </dialog>
     <script src="copy.js"></script>
     <script src="app.js"></script>
+    <script src="motion.js"></script>
   </body>
 </html>

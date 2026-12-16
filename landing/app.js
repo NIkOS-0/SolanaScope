@@ -42,6 +42,7 @@ $("#run").onclick = () => {
 };
 function example(n) {
   step = n;
+  document.dispatchEvent(new CustomEvent("scope:step", { detail: n }));
   all(".steps button").forEach((el, i) =>
     el.setAttribute("aria-pressed", i === n),
   );
@@ -162,6 +163,7 @@ function translate(n) {
         "</strong></div>",
     )
     .join("");
+  document.dispatchEvent(new Event("scope:language"));
 }
 function menu(open) {
   $("#choices").hidden = !open;
@@ -270,22 +272,6 @@ dialog.onclick = (e) => {
   if (e.target === dialog || e.target.closest(".close")) dialog.close();
 };
 dialog.onclose = () => film.pause();
-const observer = new IntersectionObserver(
-  (list) =>
-    list.forEach((e) => {
-      if (e.isIntersecting) {
-        e.target.classList.add("seen");
-        observer.unobserve(e.target);
-      }
-    }),
-  { threshold: 0.08 },
-);
-all(".product,.block h2,.machine,.grid,.rows,.budget,.closing").forEach(
-  (el) => {
-    el.classList.add("reveal");
-    observer.observe(el);
-  },
-);
 const links = all("nav a");
 function scrollUpdate() {
   $(".progress").style.scale =
