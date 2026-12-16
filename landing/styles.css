@@ -165,7 +165,11 @@ footer,
   scale: 0 1;
   background: var(--accent);
 }
-.logo img {
+.logo::before {
+  content: "";
+  flex: none;
+  background-color: var(--text);
+  mask: url("assets/favicon.svg?v=scope") center / contain no-repeat;
   width: 36px;
   height: 36px;
 }
@@ -179,6 +183,44 @@ footer,
 .logo .ecosystem {
   font-weight: 460;
   color: var(--muted);
+}
+/* The original 2400 × 888 sheet has marks centered at (1200,396) and (2000,396). */
+#scope,
+dialog[data-product="scope"] {
+  --mark-x: 90%;
+  --plate-x: 90.9836%;
+}
+#surf,
+dialog[data-product="surf"] {
+  --mark-x: 50%;
+  --plate-x: 50%;
+}
+.product h3,
+#film-title {
+  display: flex;
+  align-items: center;
+  gap: 0.22em;
+}
+#film-title {
+  --mark-size: 29px;
+  gap: 10px;
+}
+.product h3::before,
+#film-title::before {
+  content: "";
+  flex: none;
+  width: var(--mark-size, 1.04em);
+  aspect-ratio: 1;
+  background: url("assets/scope-marks.png") var(--mark-x) 40.163934% / 600% 222%
+    no-repeat;
+  mix-blend-mode: screen;
+}
+/* On pearl surfaces give the white core the dark field from the brand sheet. */
+:root[data-theme="light"] :is(.product h3, #film-title)::before {
+  mix-blend-mode: normal;
+  border-radius: 24%;
+  background-position: var(--plate-x) 39.09091%;
+  background-size: 535.71429% 198.21429%;
 }
 nav,
 .tools,
@@ -787,7 +829,7 @@ footer {
     font-size: 19px;
     gap: 6px;
   }
-  .logo img {
+  .logo::before {
     width: 30px;
     height: 30px;
   }

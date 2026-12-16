@@ -372,7 +372,7 @@ dialog video {
     font-size: 15px;
     gap: 5px;
   }
-  .logo img {
+  .logo::before {
     height: 25px;
     width: 25px;
   }

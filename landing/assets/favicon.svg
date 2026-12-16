@@ -1,13 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
-  <defs>
-    <linearGradient id="iris" x1="4" y1="5" x2="42" y2="44" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#70ddc8"/><stop offset=".48" stop-color="#9e9afa"/><stop offset="1" stop-color="#8060e0"/>
-    </linearGradient>
-  </defs>
-  <g stroke="url(#iris)" stroke-width="3.3">
-    <ellipse cx="24" cy="24" rx="10.5" ry="21"/>
-    <ellipse cx="24" cy="24" rx="10.5" ry="21" transform="rotate(60 24 24)"/>
-    <ellipse cx="24" cy="24" rx="10.5" ry="21" transform="rotate(120 24 24)"/>
-  </g>
-  <circle cx="24" cy="24" r="4.7" fill="url(#iris)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="200 196 400 400">
+  <style>
+    path { fill: #151222 }
+    @media (prefers-color-scheme: dark) { path { fill: #fff } }
+  </style>
+  <path d="M597.3 240.8H389C319 240.8 253 299.8 253 368.4C253 410 283 433.1 338 433.1H475.7C471 459.8 448.7 477 419 477H277.3L202.7 551.3H411C481 551.3 547 492.3 547 423.7C547 382.1 517 358.9 462 358.9H324.3C329 332.2 351.3 315 381 315H522.7Z"/>
 </svg>

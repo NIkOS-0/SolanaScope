@@ -85,6 +85,7 @@
   for (const button of all("[data-film]")) {
     button.onclick = () => {
       const film = films[button.dataset.film];
+      dialog.dataset.product = button.dataset.film;
       $("#film-title").textContent = film.name;
       $(".film-error").hidden = true;
       player.setAttribute("aria-label", film.name);
