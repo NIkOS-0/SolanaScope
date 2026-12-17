@@ -152,9 +152,9 @@
       });
     } else if (node.matches(".grid")) {
       stagger(node.children, 125);
-      node
-        .querySelectorAll("path")
-        .forEach((path, i) => drawLine(path, 1420, i * 130));
+    } else if (node.matches("#tour")) {
+      lift(node.querySelector(".exhibit"), 10, 0, 0.65);
+      stagger(node.querySelectorAll(".chapters button"));
     } else if (node.matches(".budget")) {
       stagger(node.children, 68);
       node.querySelectorAll("strong").forEach((value, i) => {
@@ -191,7 +191,7 @@
     }
   });
   all(
-    ".hero,.block h2,.closing h2,.closing .actions,.show,.copy,.machine,.plot,.grid,.rows,.budget",
+    ".hero,.block h2,.closing h2,.closing .actions,.show,.copy,.machine,.plot,.grid,.rows,.budget,#tour",
   ).forEach((node) => {
     reset.observe(node);
     observer.observe(node);

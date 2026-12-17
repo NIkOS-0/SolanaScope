@@ -118,11 +118,11 @@ function translate(n) {
   ]
     .map(
       (v, i) =>
-        '<section><svg viewBox="0 0 32 32"><path d="' +
+        '<section><svg viewBox="0 0 32 32" aria-hidden="true"><path d="' +
         [
           "M16 2 29 9v14l-13 7-13-7V9Z M3 9l13 7 13-7M16 16v14",
-          "M27 11V7H3V26H27V11H17V20H27 M21 15h2 M3 7L20 2v5",
-          "M8 2H24V30H8Z M13 26h6 M13 7h6",
+          "M27 14V9H6a3 3 0 0 1 0-6h16v6M3 6v18a3 3 0 0 0 3 3h21v-5M29 14h-8a4 4 0 0 0 0 8h8ZM21 18h1",
+          "M10 3h12a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM13 25h6M14 7h4",
         ][i] +
         '"/></svg><h3>' +
         v +
