@@ -101,25 +101,104 @@ const dictionary = {
   c0: "Identify each token by its mint and each liquidity pool by its address.|Каждый токен определяется адресом минта, каждый пул ликвидности — своим адресом.|Svaki token ima adresu minta, a svaki pul likvidnosti svoju adresu.|Jeder Token wird über seine Mint-Adresse identifiziert, jeder Pool über seine eigene Adresse.|通过铸币地址识别代币，通过池地址识别流动性池。",
   c1: "Sign in to SS surf by signing a one-time message with a compatible Android wallet.|Войдите в SS surf, подписав одноразовое сообщение в совместимом кошельке Android.|Prijavite se u SS surf potpisivanjem jednokratne poruke u kompatibilnom Android novčaniku.|Melden Sie sich bei SS surf mit einer einmalig signierten Nachricht aus einer kompatiblen Android-Wallet an.|在兼容的安卓钱包中签署一次性消息即可登录 SS surf。",
   c2: "Connect a wallet to monitor the tokens you hold directly from your phone.|Подключите кошелёк и следите за своими токенами с телефона.|Povežite novčanik i pratite svoje tokene sa telefona.|Verbinden Sie Ihre Wallet und verfolgen Sie Ihre Token auf dem Smartphone.|连接钱包，直接在手机上跟踪持有的代币。",
-  plan: "What comes next|Что дальше|Sledeći koraci|Nächste Schritte|下一步",
+  plan: "Milestones M1–M4 · six months|Милстоуны M1–M4 · полгода|Miljokazi M1–M4 · šest meseci|Meilensteine M1–M4 · sechs Monate|里程碑 M1–M4 · 六个月",
   m0: "Research tools|Инструменты аналитики|Alati za analizu|Analysewerkzeuge|研究工具",
   m1: "Mobile release|Мобильный релиз|Mobilno izdanje|Mobile Version|移动版发布",
   m2: "Shared account|Единый аккаунт|Zajednički nalog|Gemeinsames Konto|统一账户",
   m3: "Open platform|Открытая платформа|Otvorena platforma|Offene Plattform|开放平台",
-  r0: "Mainnet attestations via SPL Memo, historical comparisons and a daily behavior report.|Подтверждения через SPL Memo в основной сети, сравнение с историей и ежедневные отчёты.|Potvrde na glavnoj mreži preko SPL Memo, istorijska poređenja i dnevni izveštaji.|Nachweise per SPL Memo im Mainnet, historische Vergleiche und tägliche Berichte.|通过 SPL Memo 在主网上验证，提供历史比较和每日行为报告。",
-  r1: "Public SS surf launch with remote alerts and Seeker-specific agent limits.|Публичный выпуск SS surf с push-уведомлениями и лимитами агентов для Seeker.|Javno izdanje aplikacije SS surf sa obaveštenjima i limitima agenata za Seeker.|Öffentlicher Start von SS surf mit Push-Mitteilungen und eigenen Agentenlimits für Seeker.|公开发布 SS surf，支持远程提醒和 Seeker 专属代理限额。",
-  r2: "Turn a web search into a mobile agent and open its alerts on the web.|Превращайте веб-поиск в мобильного агента и открывайте его уведомления в браузере.|Pretvorite veb pretragu u mobilnog agenta i otvorite obaveštenja na vebu.|Aus einer Websuche wird ein mobiler Agent. Seine Meldungen öffnen Sie im Browser.|将网页搜索转为移动代理，在网页端打开提醒。",
-  r3: "Public API, more chart patterns and multilingual queries.|Открытый API, новые паттерны и запросы на разных языках.|Javni API, više obrazaca i višejezični upiti.|Öffentliche API, mehr Chartmuster und mehrsprachige Suchanfragen.|开放 API、更多图表形态及多语言查询。",
+  delivL: "Deliverables|Результаты|Rezultati|Ergebnisse|交付内容",
+  chainL: "On-chain · Solana|Ончейн · Solana|On-chain · Solana|On-Chain · Solana|链上 · Solana",
+  acceptL: "Acceptance|Приёмка|Prijemni test|Abnahme|验收",
+  mp0: "~$9,000|~$9 000|~$9.000|~9.000 $|~$9,000",
+  mp1: "~$10,000|~$10 000|~$10.000|~10.000 $|~$10,000",
+  mp2: "~$9,500|~$9 500|~$9.500|~9.500 $|~$9,500",
+  mp3: "~$7,500|~$7 500|~$7.500|~7.500 $|~$7,500",
+  g0:
+    "Bring the SolanaScope web app to researcher-ready state: verifiable findings and comparison with history.|Довести веб-приложение SolanaScope до состояния «готово для исследователя»: проверяемые находки и сравнение с историей.|Dovesti veb-aplikaciju SolanaScope u stanje „spremno za istraživača“: proverljivi nalazi i poređenje sa istorijom.|SolanaScope in einen für Forscher produktionsreifen Zustand bringen: nachweisbare Funde und Vergleich mit der Historie.|将 SolanaScope 网页应用打磨至“研究者可用”状态：可验证的发现与历史对照。",
+  d00:
+    "Share card for a result: a snapshot (query, top matches with evidence, as_of, engine version) turned into canonical JSON and hashed with sha256.|Share-карточка результата: снимок (query, топ-совпадения с evidence, as_of, версия ядра) → канонический JSON → sha256.|Share-kartica rezultata: snimak (upit, najbolja poklapanja sa dokazima, as_of, verzija jezgra) → kanonski JSON → sha256.|Share-Karte eines Ergebnisses: Snapshot (Query, Top-Treffer mit Belegen, as_of, Engine-Version) → kanonisches JSON → sha256.|结果分享卡：快照（查询、带证据的头部匹配、as_of、引擎版本）→ 规范化 JSON → sha256。",
+  d01:
+    "The snapshot is signed with the user’s wallet and verified on the backend.|Подпись снимка кошельком пользователя и проверка на бэкенде.|Snimak se potpisuje korisničkim novčanikom i verifikuje na bekendu.|Der Snapshot wird mit der Wallet des Nutzers signiert und im Backend verifiziert.|用户钱包为快照签名，由后端验证。",
+  d02:
+    "Public page /s/{id} with a 1200×630 card and a verify button that recomputes the hash in the browser.|Публичная страница /s/{id} с карточкой PNG 1200×630 и кнопкой verify: пересчёт хеша в браузере.|Javna stranica /s/{id} sa karticom PNG 1200×630 i dugmetom verify koje preračunava heš u pregledaču.|Öffentliche Seite /s/{id} mit PNG-Karte 1200×630 und Verify-Button: der Hash wird im Browser neu berechnet.|公开页面 /s/{id}，附 1200×630 PNG 卡片与 verify 按钮：在浏览器中重算哈希。",
+  d03:
+    "What happened next: forward returns (+4h/+24h/+72h), quantiles and drawdowns of historical matches, an honest not-enough-data state (n &lt; 20) and a survivorship-bias note.|«Что было дальше»: форвардные доходности (+4h/+24h/+72h), квантили и просадки исторических аналогов, честное «недостаточно данных» (n &lt; 20) и плашка о survivorship bias.|Šta se desilo kasnije: prinosi unapred (+4h/+24h/+72h), kvantili i padovi istorijskih poklapanja, iskreno stanje „nema dovoljno podataka“ (n &lt; 20) i napomena o pristrasnosti preživelih.|Was danach geschah: Forward-Returns (+4h/+24h/+72h), Quantile und Drawdowns historischer Treffer, ehrlicher Zustand „nicht genug Daten“ (n &lt; 20) und Survivorship-Bias-Hinweis.|“后来走势如何”：历史类似形态的前瞻收益（+4h/+24h/+72h）、分位数与回撤，诚实标注“数据不足”（n &lt; 20）并提示幸存者偏差。",
+  d04:
+    "Daily Behavior Report: six scenarios on a public /reports/{date} page plus a ready-to-post X thread.|Ежедневный Behavior Report: 6 сценариев, публичная страница /reports/{date} + «Copy as X thread».|Dnevni Behavior Report: 6 scenarija, javna stranica /reports/{date} + „Copy as X thread“.|Täglicher Behavior Report: 6 Szenarien, öffentliche Seite /reports/{date} + „Copy as X thread“.|每日 Behavior Report：6 个情景，公开页面 /reports/{date} + 一键复制为 X 长推。",
+  c00:
+    "SPL Memo transaction solanascope:v1:&lt;sha256&gt; from the user’s wallet; the backend verifies it via getTransaction and shows Attested at slot X with an explorer link.|SPL Memo-транзакция solanascope:v1:&lt;sha256&gt; от кошелька пользователя; бэкенд проверяет её через getTransaction и показывает «Attested at slot X» со ссылкой на explorer.|SPL Memo transakcija solanascope:v1:&lt;sha256&gt; iz korisničkog novčanika; bekend je verifikuje kroz getTransaction i prikazuje „Attested at slot X“ sa linkom ka exploreru.|SPL-Memo-Transaktion solanascope:v1:&lt;sha256&gt; aus der Wallet des Nutzers; das Backend prüft sie über getTransaction und zeigt „Attested at slot X“ mit Explorer-Link.|用户钱包发起 SPL Memo 交易 solanascope:v1:&lt;sha256&gt;；后端通过 getTransaction 验证并显示 “Attested at slot X” 及浏览器链接。",
+  c01:
+    "The daily report’s hash is attested the same way.|Хеш ежедневного отчёта аттестуется тем же способом.|Heš dnevnog izveštaja se potvrđuje na isti način.|Der Hash des Tagesberichts wird genauso bezeugt.|每日报告的哈希以同样方式公证。",
+  c02:
+    "No custom program is deployed: the built-in Memo program and RPC only.|Свою программу не деплоим — только встроенная Memo-программа и RPC.|Sopstveni program se ne postavlja — samo ugrađeni Memo program i RPC.|Kein eigenes Programm — nur das eingebaute Memo-Programm und RPC.|不部署自有程序——仅使用内置 Memo 程序与 RPC。",
+  a0:
+    "A public page opens with an on-chain attestation; editing the snapshot breaks the hash; the report is published daily and has an attestation transaction.|Публичная страница с ончейн-аттестацией открывается по ссылке; изменение снимка ломает хеш; отчёт публикуется ежедневно и имеет attestation-транзакцию.|Javna stranica se otvara sa on-chain potvrdom; izmena snimka lomi heš; izveštaj se objavljuje svakog dana i ima transakciju potvrde.|Eine öffentliche Seite öffnet sich mit On-Chain-Nachweis; eine Änderung des Snapshots bricht den Hash; der Bericht erscheint täglich mit Nachweis-Transaktion.|公开页面可通过链接访问并带链上公证；改动快照会破坏哈希；报告每日发布且带公证交易。",
+  g1:
+    "Public release of the mobile product with remote notifications.|Публичный релиз мобильного продукта с удалёнными уведомлениями.|Javno izdanje mobilnog proizvoda sa udaljenim obaveštenjima.|Öffentliche Veröffentlichung des Mobilprodukts mit Remote-Benachrichtigungen.|公开发布移动产品，支持远程推送通知。",
+  d10:
+    "Public SS surf release (APK/store) with search, pool inspector and pattern drawing screens.|Публичный релиз SS surf (APK/стор) с экранами поиска, инспектора и рисования паттернов.|Javno izdanje SS surf (APK/store) sa ekranima pretrage, inspektora i crtanja obrazaca.|Öffentliche SS-surf-Veröffentlichung (APK/Store) mit Suche, Pool-Inspektor und Musterzeichnen.|SS surf 公开发布（APK/商店），含搜索、池检查器与形态手绘界面。",
+  d11:
+    "Push notifications for saved agents (Expo Push/FCM) with deduplication and cooldowns.|Push-уведомления по сохранённым агентам (Expo Push/FCM), дедупликация и cooldown.|Push obaveštenja za sačuvane agente (Expo Push/FCM), deduplikacija i cooldown.|Push-Benachrichtigungen für gespeicherte Agenten (Expo Push/FCM), Deduplizierung und Cooldown.|按保存的代理推送通知（Expo Push/FCM），带去重与冷却机制。",
+  d12:
+    "Seeker-specific agent limits.|Seeker-специфичные лимиты агентов.|Seeker-specifični limiti agenata.|Seeker-spezifische Agentenlimits.|Seeker 专属代理限额。",
+  d13:
+    "Inbox with the full history of agent hits.|Inbox с историей срабатываний.|Inbox sa istorijom okidanja agenata.|Inbox mit der gesamten Historie der Agenten-Treffer.|收件箱完整记录代理触发历史。",
+  c10:
+    "Seeker Genesis Token check over RPC raises the agent limit from 3 to 10.|Проверка Seeker Genesis Token через RPC → лимит агентов 10 вместо 3.|Provera Seeker Genesis Tokena preko RPC → limit agenata 10 umesto 3.|Seeker-Genesis-Token-Prüfung über RPC → Agentenlimit 10 statt 3.|通过 RPC 校验 Seeker Genesis Token → 代理限额从 3 提升到 10。",
+  c11:
+    "Sign in with the wallet via Mobile Wallet Adapter (SIWS message).|Вход по кошельку через Mobile Wallet Adapter (SIWS-сообщение).|Prijava novčanikom kroz Mobile Wallet Adapter (SIWS poruka).|Anmeldung per Wallet über Mobile Wallet Adapter (SIWS-Nachricht).|通过 Mobile Wallet Adapter 的 SIWS 消息用钱包登录。",
+  c12:
+    "Holdings agents: getTokenAccountsByOwner over SPL Token and Token-2022.|Агенты по холдингам: getTokenAccountsByOwner (Token + Token-2022).|Agenti po posedima: getTokenAccountsByOwner (Token + Token-2022).|Bestands-Agenten: getTokenAccountsByOwner (Token + Token-2022).|持仓代理：getTokenAccountsByOwner（Token + Token-2022）。",
+  a1:
+    "The APK is on a public link; a push arrives on the device; a Seeker wallet gets the higher limit; MWA sign-in works.|APK по публичной ссылке; push приходит на устройство; кошелёк Seeker получает повышенный лимит; вход через MWA работает.|APK je na javnom linku; push dolazi na uređaj; Seeker novčanik dobija viši limit; prijava kroz MWA radi.|Das APK liegt auf einem öffentlichen Link; Push kommt auf dem Gerät an; eine Seeker-Wallet erhält das höhere Limit; MWA-Anmeldung funktioniert.|APK 挂在公开链接；推送能到达设备；Seeker 钱包获得更高限额；MWA 登录可用。",
+  g2:
+    "One account on web and mobile: a search becomes an agent.|Один аккаунт на web и mobile; поиск превращается в агента.|Jedan nalog na vebu i mobilnom: pretraga postaje agent.|Ein Konto für Web und Mobil: eine Suche wird zum Agenten.|网页与移动端共用一个账户：一次搜索即可变成代理。",
+  d20:
+    "Wallet sign-in (SIWS) linked to an email account: one profile, several identities.|Вход по кошельку (SIWS) с привязкой к email-аккаунту: один профиль, несколько идентичностей.|Prijava novčanikom (SIWS) vezana za mejl nalog: jedan profil, više identiteta.|Wallet-Anmeldung (SIWS), gekoppelt an ein E-Mail-Konto: ein Profil, mehrere Identitäten.|钱包登录（SIWS）绑定到邮箱账户：一个档案，多个身份。",
+  d21:
+    "Save as agent from a web search becomes an agent in the mobile app, and vice versa.|«Save as agent» из веб-поиска → агент в мобильном приложении (и наоборот).|„Save as agent“ iz veb pretrage → agent u mobilnoj aplikaciji (i obrnuto).|„Save as agent“ aus der Websuche → Agent in der App (und umgekehrt).|网页搜索“Save as agent”→ 手机应用中的代理（反之亦然）。",
+  d22:
+    "Notifications from the mobile app open the web pool inspector via deep links.|Уведомления из мобильного приложения открываются в веб-инспекторе пула (deep links /app/...).|Obaveštenja iz mobilne aplikacije otvaraju veb inspektor bazena (deep links /app/...).|Benachrichtigungen aus der App öffnen den Web-Pool-Inspektor (Deep Links /app/...).|手机通知通过深度链接打开网页池检查器（/app/...）。",
+  d23:
+    "Chat history and agents sync across surfaces.|Синхронизация истории чатов и агентов между поверхностями.|Istorija četova i agenata se sinhronizuje između površina.|Chat-Verlauf und Agenten werden zwischen Oberflächen synchronisiert.|聊天记录与代理在两端同步。",
+  c20:
+    "SIWS message (domain + nonce + ed25519 signature) verified on the backend.|SIWS-сообщение (домен + nonce + подпись ed25519), проверка на бэкенде.|SIWS poruka (domen + nonce + ed25519 potpis), verifikacija na bekendu.|SIWS-Nachricht (Domain + Nonce + ed25519-Signatur), Verifikation im Backend.|SIWS 消息（域名 + nonce + ed25519 签名），由后端验证。",
+  c21:
+    "The wallet is attached to the account as an identity.|Привязка кошелька как идентичности к аккаунту.|Novčanik se vezuje za nalog kao identitet.|Die Wallet wird als Identität an das Konto gebunden.|将钱包作为身份绑定到账户。",
+  c22:
+    "Optionally, agent hits are attested via Memo for audit.|Опционально: аттестация срабатываний агентов через Memo для аудита.|Opcionalno: okidanja agenata se potvrđuju kroz Memo za reviziju.|Optional: Agenten-Treffer werden über Memo für Audits bezeugt.|（可选）通过 Memo 公证代理触发记录以便审计。",
+  a2:
+    "The same account is visible on web and mobile; an agent created on the web fires on the phone; a notification opens the right pool in the browser.|Один и тот же аккаунт виден на web и mobile; агент, созданный на web, срабатывает на телефоне; уведомление открывает нужный пул в браузере.|Isti nalog je vidljiv na vebu i mobilnom; agent napravljen na vebu se okida na telefonu; obaveštenje otvara odgovarajući bazen u pregledaču.|Dasselbe Konto ist im Web und Mobil sichtbar; ein im Web erstellter Agent feuert auf dem Telefon; eine Benachrichtigung öffnet den richtigen Pool im Browser.|同一账户在网页与手机端可见；网页创建的代理在手机触发；通知能在浏览器打开对应池子。",
+  g3:
+    "Open the engine to the outside and lock in sustainability.|Открыть движок наружу и закрепить устойчивость.|Otvoriti mehanizam spolja i učvrstiti održivost.|Die Engine nach außen öffnen und Tragfähigkeit sichern.|向外部开放引擎，并夯实可持续性。",
+  d30:
+    "Public API with keys, documentation and rate limits, built on open-source sol-core.|Публичный API с ключами, документацией и rate-limit’ами поверх open-source sol-core.|Javni API sa ključevima, dokumentacijom i rate-limitovima, povrh open-source sol-core.|Öffentliche API mit Schlüsseln, Doku und Rate-Limits auf Basis von Open-Source-sol-core.|公开 API：密钥、文档与限流，构建于开源 sol-core 之上。",
+  d31:
+    "More patterns in the library and multilingual queries (NL → DSL).|Больше паттернов в библиотеке и многоязычные запросы (NL → DSL).|Više obrazaca u biblioteci i višejezični upiti (NL → DSL).|Mehr Muster in der Bibliothek und mehrsprachige Anfragen (NL → DSL).|形态库扩充与多语言查询（NL → DSL）。",
+  d32:
+    "SDK and examples for developers; a status page.|SDK и примеры для разработчиков; страница со статусом.|SDK i primeri za developere; stranica sa statusom.|SDK und Beispiele für Entwickler; eine Statusseite.|开发者 SDK 与示例；状态页。",
+  d33:
+    "A paid tier with on-chain payment verification as the monetization foundation.|Платный тир с ончейн-проверкой оплаты как задел монетизации.|Plaćani tier sa on-chain proverom plaćanja kao temelj monetizacije.|Ein Paid-Tier mit On-Chain-Zahlungsprüfung als Grundlage der Monetarisierung.|带链上支付验证的付费层级，作为变现基础。",
+  c30:
+    "Subscription payment: a SOL/USDC transfer to a treasury wallet, verified on the backend.|Оплата подписки: перевод SOL/USDC на treasury-кошелёк, верификация транзакции на бэкенде.|Plaćanje pretplate: prenos SOL/USDC na treasury novčanik, verifikacija transakcije na bekendu.|Abo-Zahlung: SOL/USDC-Transfer an eine Treasury-Wallet, Verifikation im Backend.|订阅支付：SOL/USDC 转入金库钱包，由后端验证交易。",
+  c31:
+    "A public attestation registry (an index of Memo transactions) for the community to read.|Публичный реестр аттестаций (индекс Memo-транзакций) для чтения сообществом.|Javni registar potvrda (indeks Memo transakcija) za zajednicu.|Öffentliches Nachweis-Register (Index der Memo-Transaktionen) für die Community.|面向社区的公开公证注册表（Memo 交易索引）。",
+  c32:
+    "Later, beyond the grant: an Anchor registry program in a PDA, if demand appears.|Дальше, вне гранта: Anchor-программа-реестр в PDA, если появится спрос.|Kasnije, van granta: Anchor program-registar u PDA, ako se pojavi tražnja.|Später, außerhalb des Grants: Anchor-Registry-Programm in einem PDA, falls Nachfrage entsteht.|后续（资助之外）：若有需求，用 Anchor 在 PDA 中实现注册表程序。",
+  a3:
+    "An outside developer gets a key from the docs and runs a request; the API returns the same explained results; a payment is verified on-chain.|Внешний разработчик по документации получает ключ и выполняет запрос; API отдаёт те же объяснённые результаты; оплата проверяется ончейн.|Spoljni developer prema dokumentaciji dobija ključ i izvršava upit; API vraća iste objašnjene rezultate; plaćanje se verifikuje on-chain.|Ein externer Entwickler holt sich laut Doku einen Schlüssel und führt eine Anfrage aus; die API liefert dieselben erklärten Ergebnisse; eine Zahlung wird on-chain verifiziert.|外部开发者照文档获取密钥并发起请求；API 返回同样带解释的结果；支付可在链上验证。",
   cost: "Grant budget · six months|Бюджет гранта на полгода|Budžet granta za šest meseci|Grant-Budget für sechs Monate|六个月资助预算",
   estimate:
     "Estimated cost per search is $0.004. A 100-user pilot costs about $190–240 per month to run.|Один поиск стоит около $0,004. Для пилота на 100 пользователей потребуется примерно $190–240 в месяц.|Procena je 0,004 USD po pretrazi i 190–240 USD mesečno za pilot sa 100 korisnika.|Eine Suche kostet geschätzt 0,004 USD. Ein Pilot mit 100 Nutzern kostet rund 190–240 USD pro Monat.|每次搜索成本约为 0.004 美元，100 人试点每月约需 190 至 240 美元。",
   grant:
-    "SS web and SS surf share a search engine but have separate accounts. The Solana grant would fund milestones M1–M4, including a shared account, mobile monitoring of web searches and alerts in the browser. Most of the budget goes to development.|У SS web и SS surf общий поисковый движок и пока отдельные аккаунты. Грант Solana поможет пройти этапы M1–M4, в том числе создать единый аккаунт, запускать наблюдение в приложении по запросу из браузера и открывать уведомления в SS web. Основная часть бюджета пойдёт на разработку.|SS web i SS surf koriste isti pretraživač, ali za sada imaju odvojene naloge. Grant Solane bi finansirao faze M1–M4, uključujući zajednički nalog, praćenje veb pretraga na telefonu i obaveštenja u pregledaču. Najveći deo budžeta namenjen je razvoju.|SS web und SS surf nutzen dieselbe Suchmaschine und haben derzeit getrennte Konten. Der Solana-Zuschuss würde die Meilensteine M1–M4 finanzieren, darunter ein gemeinsames Konto, die mobile Überwachung von Websuchen und Benachrichtigungen im Browser. Der größte Teil des Budgets fließt in die Entwicklung.|SS web 和 SS surf 共用搜索引擎，目前账号相互独立。Solana 资助将用于实现 M1–M4 的目标，包括统一账号、在手机上跟踪网页搜索以及在浏览器中查看提醒。大部分预算将用于开发。",
+    "SS web and SS surf share a search engine but have separate accounts. The Solana grant would fund milestones M1–M4, including a shared account, mobile monitoring of web searches and alerts in the browser. The request is $40,000 over six months — most of it development time.|У SS web и SS surf общий поисковый движок и пока отдельные аккаунты. Грант Solana поможет пройти этапы M1–M4, в том числе создать единый аккаунт, запускать наблюдение в приложении по запросу из браузера и открывать уведомления в SS web. Мы запрашиваем $40 000 на полгода — основная часть это время разработчиков.|SS web i SS surf koriste isti pretraživač, ali za sada imaju odvojene naloge. Grant Solane bi finansirao faze M1–M4, uključujući zajednički nalog, praćenje veb pretraga na telefonu i obaveštenja u pregledaču. Tražimo 40.000 $ za šest meseci — najveći deo je vreme developera.|SS web und SS surf nutzen dieselbe Suchmaschine und haben derzeit getrennte Konten. Der Solana-Zuschuss würde die Meilensteine M1–M4 finanzieren, darunter ein gemeinsames Konto, die mobile Überwachung von Websuchen und Benachrichtigungen im Browser. Wir beantragen 40.000 $ für sechs Monate — der größte Teil ist Entwicklerzeit.|SS web 和 SS surf 共用搜索引擎，目前账号相互独立。Solana 资助将用于实现 M1–M4 的目标，包括统一账号、在手机上跟踪网页搜索以及在浏览器中查看提醒。我们为此申请 40,000 美元、为期六个月——其中主要是开发投入。",
   b1: "Infrastructure|Инфраструктура|Infrastruktura|Infrastruktur|基础设施",
   b3: "LLM reserve|Резерв на LLM|Rezerva za LLM|LLM-Reserve|大模型预算",
   b4: "Security review|Аудит безопасности|Bezbednosna provera|Sicherheitsprüfung|安全审计",
   b5: "Development|Разработка|Razvoj|Entwicklung|研发",
-  share: "Main share|Основная часть|Glavni deo|Hauptanteil|主要部分",
+  share: "$36,000 · M1–M4|$36 000 · M1–M4|$36.000 · M1–M4|36.000 $ · M1–M4|$36,000 · M1–M4",
+  total:
+    "Total grant request|Итого — запрос гранта|Ukupan zahtev za grant|Gesamter Grant-Antrag|资助申请总额",
   limits:
     "Data and limitations|Данные и ограничения|Podaci i ograničenja|Daten und Grenzen|数据与限制",
   limitText:

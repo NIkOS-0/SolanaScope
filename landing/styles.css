@@ -750,6 +750,67 @@ summary small {
 details p {
   margin: 22px 0 0;
 }
+.price {
+  font: 500 13px "Courier New", monospace;
+  color: var(--faint);
+  border: 1px solid var(--line);
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.mlabel {
+  font: 500 12px "Courier New", monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 26px 0 10px;
+}
+details ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+details li {
+  position: relative;
+  padding-left: 20px;
+  margin: 9px 0;
+  color: var(--muted);
+  font-size: clamp(15px, 1.45vw, 18px);
+  line-height: 1.55;
+}
+details li:before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.66em;
+  width: 7px;
+  height: 2px;
+  background: var(--accent);
+}
+.accept {
+  margin: 26px 0 0;
+  border-top: 1px dashed var(--line);
+  padding-top: 18px;
+  color: var(--text);
+}
+.accept b {
+  font: 500 12px "Courier New", monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-right: 6px;
+}
+@media (max-width: 820px) {
+  summary {
+    gap: 12px;
+  }
+}
+@media (max-width: 540px) {
+  .price {
+    font-size: 11px;
+    padding: 2px 8px;
+  }
+}
 .budget div {
   padding: 22px 0;
   border-top: 1px solid var(--line);
@@ -761,6 +822,13 @@ details p {
   font-weight: 540;
   color: var(--accent);
   text-align: right;
+}
+.budget .budget-total {
+  border-top: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  font-weight: 620;
+}
+.budget .budget-total strong {
+  font-weight: 700;
 }
 .closing {
   border-top: 1px solid var(--line);

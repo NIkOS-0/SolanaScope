@@ -131,19 +131,40 @@ function translate(n) {
         "</p></section>",
     )
     .join("");
-  $("#roadmap .rows").innerHTML = [0, 1, 2, 3]
-    .map(
-      (i) =>
+  $("#roadmap .rows").innerHTML = [5, 4, 4, 4]
+    .map((deliverables, i) => {
+      const list = (prefix, n) =>
+        Array.from(
+          { length: n },
+          (_, j) => "<li>" + t(prefix + i + j) + "</li>",
+        ).join("");
+      return (
         "<details " +
         (!i ? "open" : "") +
         "><summary><small>M" +
         (i + 1) +
         "</small>" +
         t("m" + i) +
-        "</summary><p>" +
-        t("r" + i) +
-        "</p></details>",
-    )
+        '<span class="price">' +
+        t("mp" + i) +
+        "</span></summary><p>" +
+        t("g" + i) +
+        '</p><h4 class="mlabel">' +
+        t("delivL") +
+        "</h4><ul>" +
+        list("d", deliverables) +
+        "</ul>" +
+        '<h4 class="mlabel">' +
+        t("chainL") +
+        "</h4><ul>" +
+        list("c", 3) +
+        '</ul><p class="accept"><b>' +
+        t("acceptL") +
+        ":</b> " +
+        t("a" + i) +
+        "</p></details>"
+      );
+    })
     .join("");
   $("#funding .budget").innerHTML = [
     "CoinGecko Analyst",
@@ -161,7 +182,10 @@ function translate(n) {
         ["$774", "$372", "$147", "$150", "$2,000–3,000", t("share")][i] +
         "</strong></div>",
     )
-    .join("");
+    .join("") +
+    '<div class="budget-total"><span>' +
+    t("total") +
+    "</span><strong>$40,000</strong></div>";
   document.dispatchEvent(new Event("scope:language"));
 }
 function menu(open) {
