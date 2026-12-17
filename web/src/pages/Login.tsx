@@ -29,7 +29,7 @@ export function LoginPage() {
   return (
     <div className="auth-shell">
       <form className="auth-card" onSubmit={onSubmit}>
-        <h1>Sign in to SolanaScope</h1>
+        <h1>Sign in to SS web</h1>
         <p className="muted">Use your email and password.</p>
 
         <label className="field">

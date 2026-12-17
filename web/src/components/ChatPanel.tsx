@@ -46,7 +46,7 @@ export function ChatPanel({ messages, busy, status, error, onSend }: ChatPanelPr
   }
 
   return (
-    <section className="panel chat-panel" aria-label="Chat with SolanaScope">
+    <section className="panel chat-panel" aria-label="Chat with SS web">
       <div className="messages" role="log" aria-live="polite">
         {messages.length === 0 && (
           <div className="empty-chat">
@@ -60,7 +60,7 @@ export function ChatPanel({ messages, busy, status, error, onSend }: ChatPanelPr
 
         {messages.map((message) => (
           <article key={message.id} className={`message message-${message.role}`}>
-            <span className="message-role">{message.role === "user" ? "You" : "SolanaScope"}</span>
+            <span className="message-role">{message.role === "user" ? "You" : "SS web"}</span>
             <p>{message.role === "assistant" ? <MarkdownText text={message.text} /> : message.text}</p>
           </article>
         ))}

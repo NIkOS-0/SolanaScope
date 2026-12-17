@@ -6,7 +6,7 @@ export function TermsPage() {
       <div className="auth-card legal">
         <h1>Terms of Use</h1>
         <p className="muted">
-          SolanaScope is a research tool. It is provided as-is, without warranty, and is not financial
+          SS web is a research tool. It is provided as-is, without warranty, and is not financial
           advice. Market data may be delayed, incomplete or inaccurate; always verify before acting.
         </p>
         <p className="muted">

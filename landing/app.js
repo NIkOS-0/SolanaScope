@@ -65,7 +65,7 @@ function translate(n) {
   lang = n;
   doc.lang = langs[n];
   save("scopeLang", langs[n]);
-  document.title = "Scope Ecosystem — " + t("headline") + " " + t("accent");
+  document.title = t("headline") + " " + t("accent");
   $("meta[name=description]").content = t("lead");
   all("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
   $("#lang span").textContent = langs[n].slice(0, 2).toUpperCase();

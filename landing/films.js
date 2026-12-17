@@ -1,8 +1,8 @@
 // Previews never request the full soundtrack or full-resolution file.
 (() => {
   const films = {
-    scope: { name: "SolanaScope", src: "assets/solana-scope-launch.mp4" },
-    surf: { name: "Solana Surf", src: "assets/solana-scope-surf-launch.mp4" },
+    scope: { name: "SS web", src: "assets/solana-scope-launch.mp4" },
+    surf: { name: "SS surf", src: "assets/solana-scope-surf-launch.mp4" },
   };
   const dialog = $("dialog"),
     player = $("dialog video");

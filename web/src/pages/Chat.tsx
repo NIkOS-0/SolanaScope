@@ -101,7 +101,7 @@ export function ChatPage() {
     <div className="app">
       <header className="app-header">
         <div>
-          <h1>SolanaScope</h1>
+          <h1>SS web</h1>
           <p className="muted">Describe token behavior. We'll find matching Solana pools.</p>
         </div>
         <div className="header-meta">
